@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Solaris Odyssey — Phi Cơ 3D WebGL</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0d0318;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #fff3e6;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #gl { z-index: 1; }
+  #hudCanvas { z-index: 2; pointer-events: none; }
+
+  .hud {
+    position: fixed; top: 18px; left: 20px; right: 20px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    z-index: 10; pointer-events: none; gap: 10px; flex-wrap: wrap;
+  }
+  .group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    pointer-events: auto;
+    background: rgba(20, 6, 36, 0.68);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 118, 200, 0.32);
+    border-radius: 13px; padding: 9px 15px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px; color: rgba(255, 195, 230, 0.68); }
+  .val { font-size: 21px; font-weight: 800; color: #fff; text-shadow: 0 0 12px rgba(255, 110, 190, 0.65); }
+  .val.cyan { color: #56f6ff; text-shadow: 0 0 12px rgba(86, 246, 255, 0.7); }
+  .val.gold { color: #ffd466; text-shadow: 0 0 12px rgba(255, 212, 102, 0.7); }
+
+  .bar-bg { width: 120px; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.14); margin-top: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff4ea6, #ffd466, #56f6ff); transition: width 0.1s; }
+
+  .btn {
+    pointer-events: auto;
+    background: rgba(24, 8, 42, 0.78);
+    border: 1px solid rgba(255, 118, 200, 0.38);
+    color: #ffe8f7; border-radius: 11px; padding: 9px 14px;
+    font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+    transition: all 0.18s;
+  }
+  .btn:hover { border-color: #56f6ff; color: #fff; transform: translateY(-1px); }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, rgba(40, 10, 58, 0.5), rgba(8, 2, 16, 0.88));
+    backdrop-filter: blur(7px); transition: opacity 0.3s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .card {
+    max-width: 490px; width: 92%;
+    background: rgba(18, 6, 34, 0.88);
+    border: 1px solid rgba(255, 110, 195, 0.4);
+    border-radius: 22px; padding: 32px; text-align: center;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.65), inset 0 0 40px rgba(255, 110, 195, 0.08);
+  }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: rgba(86, 246, 255, 0.14); border: 1px solid rgba(86, 246, 255, 0.4);
+    color: #56f6ff; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 36px; font-weight: 900;
+    background: linear-gradient(135deg, #ffd466 0%, #ff4ea6 50%, #56f6ff 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .desc { font-size: 14px; color: rgba(245, 224, 240, 0.8); line-height: 1.55; margin-bottom: 20px; }
+  .ctrls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 22px; }
+  .cbox { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 8px; }
+  .ckey { font-size: 12px; font-weight: 800; color: #ffd466; margin-bottom: 3px; }
+  .cdesc { font-size: 11px; color: rgba(245,225,240,0.72); }
+  .summary { display: none; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .summary.show { display: grid; }
+  .sbox { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; }
+  .play-btn {
+    width: 100%; padding: 15px; border: none; border-radius: 14px;
+    background: linear-gradient(135deg, #ffd466, #ff4ea6);
+    color: #1a0422; font-size: 16px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(255, 78, 166, 0.4);
+    transition: transform 0.16s, box-shadow 0.16s;
+  }
+  .play-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(255, 212, 102, 0.48); }
+</style>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<canvas id="hudCanvas"></canvas>
+
+<div class="hud">
+  <div class="group">
+    <a href="index.html" class="btn">← Hub</a>
+    <div class="pill">
+      <div class="lbl">Điểm số</div>
+      <div class="val" id="scoreEl">0</div>
+    </div>
+    <div class="pill">
+      <div class="lbl">Tốc độ</div>
+      <div class="val cyan" id="speedEl">1.0x</div>
+    </div>
+    <div class="pill">
+      <div class="lbl">Hyper-Warp (Shift)</div>
+      <div class="bar-bg"><div class="bar-fill" id="warpBar"></div></div>
+    </div>
+  </div>
+  <div class="group">
+    <div class="pill">
+      <div class="lbl">Giáp năng lượng</div>
+      <div class="val gold" id="hpEl">3 / 3</div>
+    </div>
+    <div class="pill">
+      <div class="lbl">Kỷ lục</div>
+      <div class="val" id="bestEl">0</div>
+    </div>
+    <button class="btn" id="muteBtn">🔊 Âm thanh</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="tag">True 3D WebGL Shaders</div>
+    <h1 id="overTitle">Solaris Odyssey</h1>
+    <p class="desc" id="overDesc">
+      Điều khiển phi cơ 3D băng qua hẻm núi Synthwave hướng về mặt trời rực cháy. Né cột đá nguyên khối, bay xuyên cổng cổng năng lượng và kích hoạt Hyper-Warp!
+    </p>
+    <div class="summary" id="summary">
+      <div class="sbox"><div class="lbl">Điểm lượt này</div><div class="val" id="fScore">0</div></div>
+      <div class="sbox"><div class="lbl">Kỷ lục</div><div class="val gold" id="fBest">0</div></div>
+    </div>
+    <div class="ctrls">
+      <div class="cbox"><div class="ckey">A / D hoặc ◀ / ▶</div><div class="cdesc">Lái phi cơ trái / phải</div></div>
+      <div class="cbox"><div class="ckey">SPACE / W / ▲</div><div class="cdesc">Bật phản lực nhảy cao</div></div>
+      <div class="cbox"><div class="ckey">SHIFT / E</div><div class="cdesc">Siêu tốc Hyper-Warp</div></div>
+    </div>
+    <button class="play-btn" id="playBtn">CẤT CÁNH 3D</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const glCanvas = document.getElementById('gl');
+  const hudCanvas = document.getElementById('hudCanvas');
+  const hctx = hudCanvas.getContext('2d');
+  const gl = glCanvas.getContext('webgl', { antialias: true, alpha: false }) || glCanvas.getContext('experimental-webgl');
+
+  const scoreEl = document.getElementById('scoreEl');
+  const speedEl = document.getElementById('speedEl');
+  const warpBar = document.getElementById('warpBar');
+  const hpEl = document.getElementById('hpEl');
+  const bestEl = document.getElementById('bestEl');
+  const muteBtn = document.getElementById('muteBtn');
+  const overlay = document.getElementById('overlay');
+  const overTitle = document.getElementById('overTitle');
+  const overDesc = document.getElementById('overDesc');
+  const summary = document.getElementById('summary');
+  const fScore = document.getElementById('fScore');
+  const fBest = document.getElementById('fBest');
+  const playBtn = document.getElementById('playBtn');
+
+  const BEST_KEY = 'solaris_odyssey_best_v1';
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+  bestEl.textContent = bestScore.toLocaleString('vi-VN');
+
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    glCanvas.width = W * DPR; glCanvas.height = H * DPR;
+    hudCanvas.width = W * DPR; hudCanvas.height = H * DPR;
+    hctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  if (!gl) {
+    overTitle.textContent = 'WebGL Không Khả Dụng';
+    overDesc.textContent = 'Trình duyệt của bạn hiện không hỗ trợ WebGL để hiển thị đồ họa 3D.';
+    return;
+  }
+
+  // Audio
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (!audioCtx && !muted) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function sfx(f1, f2, dur, type = 'triangle', vol = 0.1) {
+    if (muted || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇 Đã tắt' : '🔊 Âm thanh';
+  });
+
+  // Matrix math helpers (Column-major for WebGL)
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovRad / 2);
+    const nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+  function mat4Identity() {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+  function mat4TRS(tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+    const cx = Math.cos(rx), sxr = Math.sin(rx);
+    const cy = Math.cos(ry), syr = Math.sin(ry);
+    const cz = Math.cos(rz), szr = Math.sin(rz);
+    // Rz * Ry * Rx * Scale
+    const m = new Float32Array(16);
+    m[0] = (cy * cz) * sx;
+    m[1] = (cy * szr) * sx;
+    m[2] = (-syr) * sx;
+    m[3] = 0;
+
+    m[4] = (sxr * syr * cz - cx * szr) * sy;
+    m[5] = (sxr * syr * szr + cx * cz) * sy;
+    m[6] = (sxr * cy) * sy;
+    m[7] = 0;
+
+    m[8] = (cx * syr * cz + sxr * szr) * sz;
+    m[9] = (cx * syr * szr - sxr * cz) * sz;
+    m[10] = (cx * cy) * sz;
+    m[11] = 0;
+
+    m[12] = tx; m[13] = ty; m[14] = tz; m[15] = 1;
+    return m;
+  }
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    return p;
+  }
+
+  // 1. Sky + Sun Shader
+  const skyProg = createProgram(
+    `attribute vec2 a_pos;
+     varying vec2 v_uv;
+     void main() {
+       v_uv = a_pos * 0.5 + 0.5;
+       gl_Position = vec4(a_pos, 0.999, 1.0);
+     }`,
+    `precision mediump float;
+     varying vec2 v_uv;
+     uniform float u_time;
+     uniform float u_aspect;
+     uniform float u_warp;
+     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+     void main() {
+       vec2 uv = v_uv;
+       vec3 topCol = mix(vec3(0.04, 0.01, 0.14), vec3(0.02, 0.10, 0.24), u_warp);
+       vec3 midCol = vec3(0.28, 0.04, 0.34);
+       vec3 horCol = mix(vec3(0.95, 0.24, 0.45), vec3(0.35, 0.85, 1.0), u_warp * 0.5);
+       vec3 col = mix(horCol, midCol, smoothstep(0.45, 0.72, uv.y));
+       col = mix(col, topCol, smoothstep(0.68, 1.0, uv.y));
+
+       // Stars
+       vec2 starUv = vec2(uv.x * 90.0 * u_aspect, uv.y * 90.0);
+       vec2 id = floor(starUv);
+       vec2 gv = fract(starUv) - 0.5;
+       float h = hash(id);
+       if (h > 0.94 && uv.y > 0.52) {
+         float tw = 0.6 + 0.4 * sin(u_time * 3.0 + h * 40.0);
+         float d = length(gv);
+         col += vec3(0.8, 0.95, 1.0) * smoothstep(0.18, 0.0, d) * tw;
+       }
+
+       // Synthwave Sun
+       vec2 p = vec2((uv.x - 0.5) * u_aspect, uv.y - 0.61);
+       float dSun = length(p);
+       float sunMask = smoothstep(0.23, 0.222, dSun);
+       vec3 sunGrad = mix(vec3(1.0, 0.22, 0.58), vec3(1.0, 0.92, 0.45), smoothstep(-0.22, 0.2, p.y));
+       // Scanline stripes on lower half of sun
+       float stripe = 1.0;
+       if (p.y < 0.04) {
+         float freq = sin((p.y - u_time * 0.04) * 145.0);
+         float cut = smoothstep(-0.2, 0.05, p.y) * 0.7 - 0.4;
+         stripe = smoothstep(cut - 0.08, cut + 0.08, freq);
+       }
+       // Sun corona glow
+       float glow = exp(-dSun * 5.2) * 0.65;
+       col += vec3(1.0, 0.38, 0.62) * glow;
+       col = mix(col, sunGrad, sunMask * stripe);
+       gl_FragColor = vec4(col, 1.0);
+     }`
+  );
+
+  // 2. Terrain Canyon Grid Shader
+  const terrainProg = createProgram(
+    `attribute vec3 a_pos;
+     attribute vec2 a_uv;
+     uniform mat4 u_mvp;
+     uniform float u_scroll;
+     varying vec3 v_world;
+     varying vec2 v_uv;
+     void main() {
+       v_uv = vec2(a_uv.x, a_uv.y + u_scroll);
+       v_world = a_pos;
+       gl_Position = u_mvp * vec4(a_pos, 1.0);
+     }`,
+    `precision mediump float;
+     varying vec3 v_world;
+     varying vec2 v_uv;
+     uniform float u_warp;
+     void main() {
+       // Analytical anti-aliased grid
+       vec2 g = abs(fract(v_uv - 0.5) - 0.5);
+       float lineX = 1.0 - smoothstep(0.018, 0.055, g.x);
+       float lineZ = 1.0 - smoothstep(0.018, 0.055, g.y);
+       float grid = max(lineX, lineZ);
+
+       float elev = clamp(v_world.y / 6.0, 0.0, 1.0);
+       vec3 canyonBase = mix(vec3(0.03, 0.01, 0.09), vec3(0.11, 0.02, 0.16), elev);
+       vec3 lineCol = mix(vec3(0.15, 0.88, 1.0), vec3(1.0, 0.25, 0.72), elev);
+       if (u_warp > 0.1) lineCol = mix(lineCol, vec3(1.0, 0.9, 0.38), u_warp * 0.55);
+
+       // Center highway glow strips
+       float lane = 1.0 - smoothstep(0.08, 0.22, abs(abs(v_world.x) - 5.6));
+       vec3 col = canyonBase + lineCol * grid * 0.92 + vec3(1.0, 0.32, 0.75) * lane * 0.28;
+
+       // Distance horizon fog
+       float dist = clamp((-v_world.z - 25.0) / 115.0, 0.0, 1.0);
+       vec3 fogCol = mix(vec3(0.82, 0.2, 0.48), vec3(0.35, 0.75, 1.0), u_warp * 0.45);
+       col = mix(col, fogCol, pow(dist, 1.45));
+       gl_FragColor = vec4(col, 1.0);
+     }`
+  );
+
+  // 3. 3D Object Lit & Neon Rim Shader (Ship, Monoliths, Rings, Crystals)
+  const objProg = createProgram(
+    `attribute vec3 a_pos;
+     attribute vec3 a_norm;
+     uniform mat4 u_mvp;
+     uniform mat4 u_model;
+     varying vec3 v_norm;
+     varying vec3 v_world;
+     void main() {
+       vec4 w = u_model * vec4(a_pos, 1.0);
+       v_world = w.xyz;
+       v_norm = normalize((u_model * vec4(a_norm, 0.0)).xyz);
+       gl_Position = u_mvp * vec4(a_pos, 1.0);
+     }`,
+    `precision mediump float;
+     varying vec3 v_norm;
+     varying vec3 v_world;
+     uniform vec3 u_color;
+     uniform vec3 u_rim;
+     uniform float u_emissive;
+     void main() {
+       vec3 lightDir = normalize(vec3(0.3, 0.85, 0.5));
+       float diff = max(dot(normalize(v_norm), lightDir), 0.18);
+       vec3 viewDir = normalize(vec3(0.0, 3.0, 8.0) - v_world);
+       float rim = pow(1.0 - max(dot(normalize(v_norm), viewDir), 0.0), 2.2);
+       vec3 col = u_color * diff + u_rim * (rim * 0.95 + u_emissive);
+       float dist = clamp((-v_world.z - 30.0) / 115.0, 0.0, 1.0);
+       col = mix(col, vec3(0.75, 0.2, 0.46), pow(dist, 1.6));
+       gl_FragColor = vec4(col, 1.0);
+     }`
+  );
+
+  // Fullscreen quad for Sky
+  const quadBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+  // Terrain Mesh Buffer (dynamic height scrolling)
+  const TER_W = 36, TER_D = 56;
+  const terVerts = new Float32Array(TER_W * TER_D * 3);
+  const terUvs = new Float32Array(TER_W * TER_D * 2);
+  const terIndices = [];
+  for (let z = 0; z < TER_D - 1; z++) {
+    for (let x = 0; x < TER_W - 1; x++) {
+      const i = z * TER_W + x;
+      terIndices.push(i, i + 1, i + TER_W, i + 1, i + TER_W + 1, i + TER_W);
+    }
+  }
+  const terPosBuf = gl.createBuffer();
+  const terUvBuf = gl.createBuffer();
+  const terIdxBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terIdxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(terIndices), gl.STATIC_DRAW);
+
+  function canyonHeight(wx, wz) {
+    const ax = Math.abs(wx);
+    if (ax < 6.4) return 0;
+    const ridge = (ax - 6.4);
+    const h = Math.pow(ridge * 0.38, 1.38)
+      + Math.sin(wx * 0.65 + wz * 0.14) * 1.1
+      + Math.cos(wx * 1.3 - wz * 0.22) * 0.55;
+    return Math.max(0, h);
+  }
+
+  function updateTerrainMesh(scrollDist) {
+    const stepX = 1.15;
+    const stepZ = 2.6;
+    const segOffset = Math.floor(scrollDist / stepZ);
+    const fracZ = scrollDist - segOffset * stepZ;
+
+    let vi = 0, ui = 0;
+    for (let iz = 0; iz < TER_D; iz++) {
+      const worldZ = 6 - iz * stepZ + fracZ;
+      const noiseZ = (iz - segOffset) * stepZ;
+      for (let ix = 0; ix < TER_W; ix++) {
+        const worldX = (ix - (TER_W - 1) / 2) * stepX;
+        terVerts[vi++] = worldX;
+        terVerts[vi++] = canyonHeight(worldX, noiseZ);
+        terVerts[vi++] = worldZ;
+        terUvs[ui++] = ix * 0.55;
+        terUvs[ui++] = (iz - segOffset) * 0.55;
+      }
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, terPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, terVerts, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, terUvBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, terUvs, gl.DYNAMIC_DRAW);
+  }
+
+  // Geometry builder helper (computes flat-shaded face normals automatically)
+  function buildMesh(tris) {
+    const pos = [], norm = [];
+    for (let i = 0; i < tris.length; i += 9) {
+      const ax = tris[i], ay = tris[i+1], az = tris[i+2];
+      const bx = tris[i+3], by = tris[i+4], bz = tris[i+5];
+      const cx = tris[i+6], cy = tris[i+7], cz = tris[i+8];
+      const ux = bx - ax, uy = by - ay, uz = bz - az;
+      const vx = cx - ax, vy = cy - ay, vz = cz - az;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len; ny /= len; nz /= len;
+      pos.push(ax,ay,az, bx,by,bz, cx,cy,cz);
+      norm.push(nx,ny,nz, nx,ny,nz, nx,ny,nz);
+    }
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    const nBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+    return { pBuf, nBuf, count: pos.length / 3 };
+  }
+
+  // Box Mesh
+  function makeBox(w, h, d) {
+    const x = w/2, y = h/2, z = d/2;
+    return buildMesh([
+      -x,-y,z, x,-y,z, x,y,z,  -x,-y,z, x,y,z, -x,y,z,
+      x,-y,-z, -x,-y,-z, -x,y,-z,  x,-y,-z, -x,y,-z, x,y,-z,
+      -x,y,z, x,y,z, x,y,-z,  -x,y,z, x,y,-z, -x,y,-z,
+      -x,-y,-z, x,-y,-z, x,-y,z,  -x,-y,-z, x,-y,z, -x,-y,z,
+      x,-y,z, x,-y,-z, x,y,-z,  x,-y,z, x,y,-z, x,y,z,
+      -x,-y,-z, -x,-y,z, -x,y,z,  -x,-y,-z, -x,y,z, -x,y,-z
+    ]);
+  }
+  const boxMesh = makeBox(1, 1, 1);
+
+  // Starfighter Mesh (Sleek Delta Wing)
+  const shipMesh = buildMesh([
+    // Top fuselage & wings
+    0, 0.35, -1.6,   -0.45, 0.15, 0.8,   0.45, 0.15, 0.8,
+    0, 0.35, -1.6,   -1.85, -0.1, 0.9,   -0.45, 0.15, 0.8,
+    0, 0.35, -1.6,   0.45, 0.15, 0.8,    1.85, -0.1, 0.9,
+    // Bottom hull
+    0, -0.15, -1.6,  0.45, -0.15, 0.8,   -0.45, -0.15, 0.8,
+    0, -0.15, -1.6,  -0.45, -0.15, 0.8,  -1.85, -0.1, 0.9,
+    0, -0.15, -1.6,  1.85, -0.1, 0.9,    0.45, -0.15, 0.8,
+    // Rear engine plate
+    -0.45, 0.15, 0.8,  -0.45, -0.15, 0.8,  0.45, 0.15, 0.8,
+    0.45, 0.15, 0.8,   -0.45, -0.15, 0.8,  0.45, -0.15, 0.8,
+    // Fin
+    0, 0.35, 0.0,   -0.06, 0.72, 0.85,   0.06, 0.72, 0.85
+  ]);
+
+  // Octahedron Crystal Mesh
+  const crystalMesh = buildMesh([
+    0,1,0,  1,0,0,  0,0,1,    0,1,0,  0,0,1, -1,0,0,
+    0,1,0, -1,0,0,  0,0,-1,   0,1,0,  0,0,-1, 1,0,0,
+    0,-1,0, 0,0,1,  1,0,0,    0,-1,0,-1,0,0,  0,0,1,
+    0,-1,0, 0,0,-1,-1,0,0,    0,-1,0, 1,0,0,  0,0,-1
+  ]);
+
+  // Ring Mesh (8-segment torus-like octagonal frame)
+  const ringTris = [];
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i / 8) * Math.PI * 2, a1 = ((i + 1) / 8) * Math.PI * 2;
+    const rIn = 0.82, rOut = 1.0, z = 0.12;
+    const x0i = Math.cos(a0)*rIn, y0i = Math.sin(a0)*rIn;
+    const x0o = Math.cos(a0)*rOut, y0o = Math.sin(a0)*rOut;
+    const x1i = Math.cos(a1)*rIn, y1i = Math.sin(a1)*rIn;
+    const x1o = Math.cos(a1)*rOut, y1o = Math.sin(a1)*rOut;
+    ringTris.push(x0i,y0i,z, x0o,y0o,z, x1o,y1o,z,  x0i,y0i,z, x1o,y1o,z, x1i,y1i,z);
+    ringTris.push(x0o,y0o,-z, x0i,y0i,-z, x1o,y1o,-z,  x1o,y1o,-z, x0i,y0i,-z, x1i,y1i,-z);
+  }
+  const ringMesh = buildMesh(ringTris);
+
+  function drawMesh(mesh, vp, modelMat, color, rim, emissive = 0.15) {
+    gl.useProgram(objProg);
+    const mvp = mat4Mul(vp, modelMat);
+    gl.uniformMatrix4fv(gl.getUniformLocation(objProg, 'u_mvp'), false, mvp);
+    gl.uniformMatrix4fv(gl.getUniformLocation(objProg, 'u_model'), false, modelMat);
+    gl.uniform3fv(gl.getUniformLocation(objProg, 'u_color'), color);
+    gl.uniform3fv(gl.getUniformLocation(objProg, 'u_rim'), rim);
+    gl.uniform1f(gl.getUniformLocation(objProg, 'u_emissive'), emissive);
+
+    const aPos = gl.getAttribLocation(objProg, 'a_pos');
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pBuf);
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+
+    const aNorm = gl.getAttribLocation(objProg, 'a_norm');
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nBuf);
+    gl.enableVertexAttribArray(aNorm);
+    gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    gl.disableVertexAttribArray(aPos);
+    gl.disableVertexAttribArray(aNorm);
+  }
+
+  // Input
+  const keys = {};
+  let touchX = null;
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') tryJump();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') tryWarp();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  glCanvas.addEventListener('pointerdown', e => { ensureAudio(); touchX = e.clientX; });
+  glCanvas.addEventListener('pointermove', e => {
+    if (touchX !== null && state === 'playing') {
+      const dx = e.clientX - touchX;
+      touchX = e.clientX;
+      ship.x = Math.max(-5.2, Math.min(5.2, ship.x + dx * 0.032));
+    }
+  });
+  window.addEventListener('pointerup', () => touchX = null);
+
+  // Gameplay state
+  let state = 'menu';
+  let time = 0, scrollDist = 0, speed = 28, score = 0, hp = 3, invuln = 0;
+  let warpCharge = 45, warpTimer = 0, shake = 0, spawnCd = 0;
+  const ship = { x: 0, y: 1.0, vy: 0, roll: 0, grounded: true };
+  let obstacles = [], crystals = [], gates = [], popups = [];
+
+  function tryJump() {
+    if (state !== 'playing' || !ship.grounded) return;
+    ship.vy = 11.5;
+    ship.grounded = false;
+    sfx(260, 580, 0.18, 'triangle', 0.1);
+  }
+
+  function tryWarp() {
+    if (state !== 'playing' || warpCharge < 100) return;
+    warpCharge = 0;
+    warpTimer = 4.0;
+    invuln = Math.max(invuln, 4.2);
+    shake = 10;
+    popups.push({ text: 'HYPER-WARP!', x: W / 2, y: H * 0.35, color: '#56f6ff', life: 1.2 });
+    sfx(220, 990, 0.45, 'sawtooth', 0.12);
+  }
+
+  function startGame() {
+    ensureAudio();
+    state = 'playing';
+    overlay.classList.add('hidden');
+    summary.classList.remove('show');
+    score = 0; scrollDist = 0; speed = 28; hp = 3; invuln = 1.0;
+    warpCharge = 50; warpTimer = 0; shake = 0; spawnCd = 0.6;
+    ship.x = 0; ship.y = 1.0; ship.vy = 0; ship.roll = 0; ship.grounded = true;
+    obstacles = []; crystals = []; gates = []; popups = [];
+    hpEl.textContent = `${hp} / 3`;
+    sfx(330, 660, 0.25, 'sine', 0.12);
+  }
+  playBtn.addEventListener('click', startGame);
+
+  function spawnRow() {
+    const z = -135;
+    const roll = Math.random();
+    if (roll < 0.52) {
+      // 1-2 monoliths + crystal gap
+      const lane1 = (Math.floor(Math.random() * 5) - 2) * 2.1;
+      obstacles.push({ x: lane1, z, w: 1.6, h: 4.5 + Math.random() * 3.5, d: 1.6, kind: 'pillar' });
+      if (Math.random() < 0.7) {
+        let lane2 = lane1;
+        while (lane2 === lane1) lane2 = (Math.floor(Math.random() * 5) - 2) * 2.1;
+        obstacles.push({ x: lane2, z: z - 4, w: 1.6, h: 4.8, d: 1.6, kind: 'pillar' });
+      }
+      // Safe crystal line
+      let safeLane = (Math.floor(Math.random() * 5) - 2) * 2.1;
+      if (Math.abs(safeLane - lane1) < 1.5) safeLane = -lane1;
+      for (let k = 0; k < 3; k++) {
+        crystals.push({ x: safeLane, y: 1.15, z: z - k * 4.5, taken: false });
+      }
+    } else if (roll < 0.78) {
+      // Low barrier you can jump over OR steer around
+      const bx = (Math.random() - 0.5) * 4.5;
+      obstacles.push({ x: bx, z, w: 4.8, h: 1.45, d: 1.2, kind: 'barrier' });
+      crystals.push({ x: bx, y: 3.1, z, taken: false });
+    } else {
+      // Energy Gate Ring
+      const gx = (Math.random() - 0.5) * 7.2;
+      gates.push({ x: gx, y: 2.1, z, r: 2.2, passed: false });
+      crystals.push({ x: gx, y: 2.1, z: z - 6, taken: false });
+    }
+  }
+
+  function hitPlayer() {
+    if (invuln > 0) return;
+    hp--;
+    hpEl.textContent = `${hp} / 3`;
+    invuln = 1.6;
+    shake = 16;
+    sfx(150, 45, 0.35, 'sawtooth', 0.16);
+    popups.push({ text: 'VA CHẠM! -1 GIÁP', x: W / 2, y: H * 0.4, color: '#ff4ea6', life: 1.1 });
+
+    if (hp <= 0) {
+      state = 'gameover';
+      const fin = Math.floor(score);
+      if (fin > bestScore) {
+        bestScore = fin;
+        localStorage.setItem(BEST_KEY, String(bestScore));
+        bestEl.textContent = bestScore.toLocaleString('vi-VN');
+      }
+      overTitle.textContent = 'Phi Cơ Hư Hại';
+      overDesc.textContent = 'Cấu trúc lá chắn đã cạn kiệt giữa hẻm núi Solaris. Hãy cất cánh lại!';
+      fScore.textContent = fin.toLocaleString('vi-VN');
+      fBest.textContent = bestScore.toLocaleString('vi-VN');
+      summary.classList.add('show');
+      playBtn.textContent = 'BAY LẠI NGAY';
+      setTimeout(() => overlay.classList.remove('hidden'), 500);
+    }
+  }
+
+  function update(dt) {
+    time += dt;
+    if (shake > 0) shake = Math.max(0, shake - dt * 28);
+
+    const activeWarp = warpTimer > 0 ? 1 : 0;
+    if (state !== 'playing') {
+      scrollDist += 18 * dt;
+      return;
+    }
+
+    if (warpTimer > 0) warpTimer -= dt;
+    if (invuln > 0) invuln -= dt;
+
+    const targetSpeed = Math.min(62, 28 + score * 0.0022) * (activeWarp ? 1.75 : 1.0);
+    speed += (targetSpeed - speed) * dt * 4;
+    scrollDist += speed * dt;
+    score += speed * dt * (activeWarp ? 3.2 : 1.4);
+
+    // Steering
+    const steer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    ship.x = Math.max(-5.1, Math.min(5.1, ship.x + steer * 11.5 * dt));
+    ship.roll += (-steer * 0.48 - ship.roll) * dt * 10;
+
+    // Jump physics
+    if (!ship.grounded) {
+      ship.vy -= 27 * dt;
+      ship.y += ship.vy * dt;
+      if (ship.y <= 1.0) {
+        ship.y = 1.0; ship.vy = 0; ship.grounded = true;
+      }
+    }
+
+    // Spawner
+    spawnCd -= dt * (speed / 28);
+    if (spawnCd <= 0) {
+      spawnRow();
+      spawnCd = Math.max(0.45, 0.92 - speed * 0.006);
+    }
+
+    // Move obstacles
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      o.z += speed * dt;
+      // Collision AABB with ship
+      if (Math.abs(o.z) < (o.d * 0.5 + 0.85)) {
+        const hitX = Math.abs(ship.x - o.x) < (o.w * 0.5 + 0.75);
+        const hitY = ship.y - 0.35 < o.h;
+        if (hitX && hitY) {
+          if (activeWarp) {
+            // Shatter through during Hyper-Warp!
+            score += 180;
+            shake = 6;
+            popups.push({ text: 'PHÁ HỦY +180', x: W * 0.5 + ship.x * 35, y: H * 0.62, color: '#ffd466', life: 0.9 });
+            sfx(520, 880, 0.14, 'triangle', 0.1);
+            obstacles.splice(i, 1);
+            continue;
+          } else {
+            hitPlayer();
+            obstacles.splice(i, 1);
+            continue;
+          }
+        }
+      }
+      if (o.z > 10) obstacles.splice(i, 1);
+    }
+
+    // Crystals
+    for (let i = crystals.length - 1; i >= 0; i--) {
+      const c = crystals[i];
+      c.z += speed * dt;
+      if (!c.taken && Math.abs(c.z) < 1.5 && Math.hypot(ship.x - c.x, ship.y - c.y) < 1.7) {
+        c.taken = true;
+        score += 120;
+        warpCharge = Math.min(100, warpCharge + 10);
+        popups.push({ text: '+120', x: W * 0.5 + ship.x * 36, y: H * 0.65, color: '#ffd466', life: 0.8 });
+        sfx(660, 1046, 0.12, 'sine', 0.09);
+        crystals.splice(i, 1);
+        continue;
+      }
+      if (c.z > 10) crystals.splice(i, 1);
+    }
+
+    // Gates
+    for (let i = gates.length - 1; i >= 0; i--) {
+      const g = gates[i];
+      g.z += speed * dt;
+      if (!g.passed && Math.abs(g.z) < 1.4 && Math.hypot(ship.x - g.x, ship.y - g.y) < g.r + 0.5) {
+        g.passed = true;
+        score += 300;
+        warpCharge = Math.min(100, warpCharge + 25);
+        popups.push({ text: 'CỔNG NĂNG LƯỢNG +300', x: W * 0.5, y: H * 0.45, color: '#56f6ff', life: 1.0 });
+        sfx(523, 1318, 0.26, 'triangle', 0.12);
+      }
+      if (g.z > 10) gates.splice(i, 1);
+    }
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      popups[i].y -= 45 * dt;
+      popups[i].life -= dt;
+      if (popups[i].life <= 0) popups.splice(i, 1);
+    }
+
+    scoreEl.textContent = Math.floor(score).toLocaleString('vi-VN');
+    speedEl.textContent = `${(speed / 28).toFixed(1)}x`;
+    warpBar.style.width = `${warpCharge}%`;
+  }
+
+  function render() {
+    gl.clearColor(0.05, 0.01, 0.12, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const warpMix = warpTimer > 0 ? Math.min(1, warpTimer) : 0;
+
+    // 1. Draw Sky & Synthwave Sun (no depth write)
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(skyProg);
+    gl.uniform1f(gl.getUniformLocation(skyProg, 'u_time'), time);
+    gl.uniform1f(gl.getUniformLocation(skyProg, 'u_aspect'), W / H);
+    gl.uniform1f(gl.getUniformLocation(skyProg, 'u_warp'), warpMix);
+    const sqPos = gl.getAttribLocation(skyProg, 'a_pos');
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(sqPos);
+    gl.vertexAttribPointer(sqPos, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.disableVertexAttribArray(sqPos);
+
+    // 2. Setup 3D Camera VP Matrix
+    gl.enable(gl.DEPTH_TEST);
+    const fov = (62 + warpMix * 16) * Math.PI / 180;
+    const proj = mat4Perspective(fov, W / H, 0.5, 220);
+    const sx = (Math.random() - 0.5) * shake * 0.025;
+    const sy = (Math.random() - 0.5) * shake * 0.025;
+    // Camera sits slightly behind & above ship
+    const camTx = -ship.x * 0.42 + sx;
+    const camTy = -(2.85 + (ship.y - 1.0) * 0.45) + sy;
+    const camTz = -6.8;
+    const view = mat4TRS(camTx, camTy, camTz, 0.09, 0, -ship.roll * 0.15, 1, 1, 1);
+    const vp = mat4Mul(proj, view);
+
+    // 3. Draw 3D Canyon Terrain
+    updateTerrainMesh(scrollDist);
+    gl.useProgram(terrainProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(terrainProg, 'u_mvp'), false, vp);
+    gl.uniform1f(gl.getUniformLocation(terrainProg, 'u_scroll'), 0);
+    gl.uniform1f(gl.getUniformLocation(terrainProg, 'u_warp'), warpMix);
+
+    const tPos = gl.getAttribLocation(terrainProg, 'a_pos');
+    gl.bindBuffer(gl.ARRAY_BUFFER, terPosBuf);
+    gl.enableVertexAttribArray(tPos);
+    gl.vertexAttribPointer(tPos, 3, gl.FLOAT, false, 0, 0);
+
+    const tUv = gl.getAttribLocation(terrainProg, 'a_uv');
+    gl.bindBuffer(gl.ARRAY_BUFFER, terUvBuf);
+    gl.enableVertexAttribArray(tUv);
+    gl.vertexAttribPointer(tUv, 2, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terIdxBuf);
+    gl.drawElements(gl.TRIANGLES, terIndices.length, gl.UNSIGNED_SHORT, 0);
+    gl.disableVertexAttribArray(tPos);
+    gl.disableVertexAttribArray(tUv);
+
+    // 4. Draw Obstacles
+    for (const o of obstacles) {
+      const m = mat4TRS(o.x, o.h * 0.5, o.z, 0, 0, 0, o.w, o.h, o.d);
+      if (o.kind === 'pillar') {
+        drawMesh(boxMesh, vp, m, [0.08, 0.03, 0.16], [1.0, 0.22, 0.58], 0.22);
+      } else {
+        drawMesh(boxMesh, vp, m, [0.16, 0.05, 0.12], [1.0, 0.72, 0.22], 0.35);
+      }
+    }
+
+    // 5. Draw Crystals
+    for (const c of crystals) {
+      const bob = Math.sin(time * 5 + c.z) * 0.2;
+      const m = mat4TRS(c.x, c.y + bob, c.z, 0, time * 3.5, 0, 0.55, 0.85, 0.55);
+      drawMesh(crystalMesh, vp, m, [1.0, 0.82, 0.25], [1.0, 0.98, 0.65], 0.45);
+    }
+
+    // 6. Draw Energy Gates
+    for (const g of gates) {
+      const m = mat4TRS(g.x, g.y, g.z, 0, 0, time * 1.4, g.r, g.r, 1.0);
+      drawMesh(ringMesh, vp, m, [0.1, 0.7, 0.9], [0.35, 0.98, 1.0], 0.55);
+    }
+
+    // 7. Draw Player 3D Starfighter + Thrusters + Ground Glow
+    const hoverY = state === 'menu' ? 1.4 + Math.sin(time * 2.5) * 0.25 : ship.y;
+    const hoverX = state === 'menu' ? Math.sin(time * 1.1) * 1.6 : ship.x;
+    const roll = state === 'menu' ? Math.cos(time * 1.1) * -0.22 : ship.roll;
+
+    if (invuln <= 0 || Math.floor(time * 20) % 2 === 0) {
+      const pitch = ship.grounded ? 0 : Math.max(-0.35, Math.min(0.35, ship.vy * 0.03));
+      const shipMat = mat4TRS(hoverX, hoverY, 0, pitch, 0, roll, 1, 1, 1);
+      const hullCol = warpMix > 0.1 ? [0.4, 0.95, 1.0] : [0.88, 0.94, 1.0];
+      const rimCol = warpMix > 0.1 ? [1.0, 0.88, 0.35] : [0.25, 0.92, 1.0];
+      drawMesh(shipMesh, vp, shipMat, hullCol, rimCol, 0.28);
+
+      // Twin plasma engine thrusters
+      const pulse = 0.85 + Math.sin(time * 35) * 0.25;
+      for (const side of [-0.36, 0.36]) {
+        const eng = mat4TRS(hoverX + side * Math.cos(roll), hoverY + side * Math.sin(roll), 1.05, 0, 0, roll, 0.22 * pulse, 0.22 * pulse, 0.75 * pulse);
+        drawMesh(crystalMesh, vp, eng, [1.0, 0.4, 0.8], [0.4, 0.96, 1.0], 0.8);
+      }
+    }
+
+    // 8. 2D HUD Overlay (Speedlines + Popups)
+    hctx.clearRect(0, 0, W, H);
+    if (warpMix > 0.05 || speed > 36) {
+      const intensity = warpMix > 0.05 ? 0.65 : (speed - 36) / 45;
+      hctx.save();
+      hctx.strokeStyle = warpMix > 0.05 ? `rgba(86, 246, 255, ${0.42 * intensity})` : `rgba(255, 130, 210, ${0.24 * intensity})`;
+      hctx.lineWidth = 2;
+      const cx = W / 2, cy = H * 0.44;
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2 + Math.sin(time * 8 + i) * 0.05;
+        const r1 = Math.max(W, H) * (0.28 + ((time * 3 + i * 0.37) % 0.45));
+        const r2 = r1 + 85;
+        hctx.beginPath();
+        hctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+        hctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+        hctx.stroke();
+      }
+      hctx.restore();
+    }
+
+    hctx.textAlign = 'center';
+    hctx.font = '800 17px "Segoe UI", sans-serif';
+    for (const p of popups) {
+      hctx.globalAlpha = Math.max(0, p.life);
+      hctx.fillStyle = p.color;
+      hctx.shadowColor = 'rgba(0,0,0,0.8)'; hctx.shadowBlur = 8;
+      hctx.fillText(p.text, p.x, p.y);
+      hctx.shadowBlur = 0;
+    }
+    hctx.globalAlpha = 1;
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

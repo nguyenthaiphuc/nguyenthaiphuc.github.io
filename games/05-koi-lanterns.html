@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Koi & Lanterns — Hồ Cá Chép & Đèn Lồng</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #061b1e;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #f4efe6;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+  .hud {
+    position: fixed; top: 18px; left: 20px; right: 20px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    z-index: 10; pointer-events: none; gap: 10px; flex-wrap: wrap;
+  }
+  .group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    pointer-events: auto;
+    background: rgba(8, 28, 32, 0.66);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 210, 145, 0.28);
+    border-radius: 14px; padding: 8px 15px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  }
+  .lbl { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(240, 224, 195, 0.68); }
+  .val { font-size: 20px; font-weight: 800; color: #fff8eb; }
+  .val.amber { color: #ffd47d; text-shadow: 0 0 12px rgba(255, 212, 125, 0.45); }
+  .val.pink { color: #ffb5c8; }
+
+  .btn {
+    pointer-events: auto;
+    background: rgba(8, 28, 32, 0.75);
+    border: 1px solid rgba(255, 210, 145, 0.32);
+    color: #fff3df; border-radius: 12px; padding: 9px 14px;
+    font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+    transition: all 0.2s;
+  }
+  .btn:hover { border-color: #ffd47d; background: rgba(16, 48, 52, 0.88); transform: translateY(-1px); }
+  .btn.active { background: rgba(255, 212, 125, 0.18); border-color: #ffd47d; color: #ffd47d; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(10, 36, 40, 0.56), rgba(4, 14, 16, 0.88));
+    backdrop-filter: blur(8px); transition: opacity 0.35s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .card {
+    max-width: 490px; width: 92%;
+    background: rgba(8, 25, 29, 0.88);
+    border: 1px solid rgba(255, 212, 125, 0.36);
+    border-radius: 24px; padding: 32px; text-align: center;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.6), inset 0 0 40px rgba(255, 212, 125, 0.06);
+  }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: rgba(255, 181, 200, 0.14); border: 1px solid rgba(255, 181, 200, 0.42);
+    color: #ffb5c8; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 36px; font-weight: 900;
+    background: linear-gradient(135deg, #fff8eb 0%, #ffd47d 55%, #ffb5c8 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .desc { font-size: 14px; color: rgba(235, 240, 232, 0.82); line-height: 1.58; margin-bottom: 20px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .mode-btn {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px; padding: 12px; color: #f4efe6; cursor: pointer; text-align: left;
+    transition: all 0.2s;
+  }
+  .mode-btn.selected {
+    background: rgba(255, 212, 125, 0.14);
+    border-color: #ffd47d;
+    box-shadow: 0 0 20px rgba(255, 212, 125, 0.2);
+  }
+  .mtitle { font-size: 13px; font-weight: 800; color: #ffd47d; margin-bottom: 3px; }
+  .mdesc { font-size: 11.5px; color: rgba(230,235,225,0.74); }
+  .summary { display: none; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .summary.show { display: grid; }
+  .sbox { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; }
+  .play-btn {
+    width: 100%; padding: 15px; border: none; border-radius: 14px;
+    background: linear-gradient(135deg, #ffd47d, #ff9a76);
+    color: #1f1204; font-size: 16px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(255, 212, 125, 0.32);
+    transition: transform 0.16s, box-shadow 0.16s;
+  }
+  .play-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(255, 212, 125, 0.45); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div class="group">
+    <a href="index.html" class="btn">← Hub</a>
+    <div class="pill"><div class="lbl">Hòa Điệu</div><div class="val amber" id="scoreEl">0</div></div>
+    <div class="pill"><div class="lbl">Cá Chép Theo Sau</div><div class="val pink" id="followersEl">0 / 4</div></div>
+    <div class="pill" id="heartsPill"><div class="lbl">Cánh Sen</div><div class="val" id="hpEl">🪷🪷🪷</div></div>
+  </div>
+  <div class="group">
+    <div class="pill"><div class="lbl">Kỷ lục</div><div class="val amber" id="bestEl">0</div></div>
+    <button class="btn" id="pulseBtn">💧 Sóng Thanh Tẩy (Click / Space)</button>
+    <button class="btn" id="muteBtn">🔊 Âm thanh</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="tag">Sumi-e & Water Ripple Garden</div>
+    <h1 id="overTitle">Koi & Lanterns</h1>
+    <p class="desc" id="overDesc">
+      Dẫn lối cá chép vàng bơi giữa hồ sen tĩnh lặng. Gom đốm sáng hoa sen, dẫn các chú cá chép con về Đèn Lồng Nguyệt Môn và tạo sóng nước thanh tẩy xoáy mực.
+    </p>
+    <div class="summary" id="summary">
+      <div class="sbox"><div class="lbl">Điểm Hòa Điệu</div><div class="val amber" id="fScore">0</div></div>
+      <div class="sbox"><div class="lbl">Kỷ lục</div><div class="val" id="fBest">0</div></div>
+    </div>
+    <div class="modes">
+      <button class="mode-btn selected" id="modeChallenge">
+        <div class="mtitle">⚔️ Hòa Điệu (Thử thách)</div>
+        <div class="mdesc">Né xoáy mực, giữ 3 cánh sen & ghi kỷ lục.</div>
+      </button>
+      <button class="mode-btn" id="modeZen">
+        <div class="mtitle">🍵 Thiền Tịnh (Zen)</div>
+        <div class="mdesc">Không mất máu — bơi lội, thắp đèn & thư giãn.</div>
+      </button>
+    </div>
+    <button class="play-btn" id="playBtn">BƯỚC VÀO HỒ SEN</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const scoreEl = document.getElementById('scoreEl');
+  const followersEl = document.getElementById('followersEl');
+  const hpEl = document.getElementById('hpEl');
+  const heartsPill = document.getElementById('heartsPill');
+  const bestEl = document.getElementById('bestEl');
+  const pulseBtn = document.getElementById('pulseBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const overlay = document.getElementById('overlay');
+  const overTitle = document.getElementById('overTitle');
+  const overDesc = document.getElementById('overDesc');
+  const summary = document.getElementById('summary');
+  const fScore = document.getElementById('fScore');
+  const fBest = document.getElementById('fBest');
+  const modeChallenge = document.getElementById('modeChallenge');
+  const modeZen = document.getElementById('modeZen');
+  const playBtn = document.getElementById('playBtn');
+
+  const BEST_KEY = 'koi_lanterns_best_v1';
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+  bestEl.textContent = bestScore.toLocaleString('vi-VN');
+
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Audio: Gentle Pentatonic Koto / Water Chimes
+  let audioCtx = null, muted = false;
+  const KOTO = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+  function ensureAudio() {
+    if (!audioCtx && !muted) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function chime(freq, dur = 0.65, vol = 0.08) {
+    if (muted || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇 Đã tắt' : '🔊 Âm thanh';
+  });
+
+  // Mode selection
+  let zenMode = false;
+  modeChallenge.addEventListener('click', () => {
+    zenMode = false;
+    modeChallenge.classList.add('selected');
+    modeZen.classList.remove('selected');
+  });
+  modeZen.addEventListener('click', () => {
+    zenMode = true;
+    modeZen.classList.add('selected');
+    modeChallenge.classList.remove('selected');
+  });
+
+  // Static scenic river stones & lily pads
+  let stones = [], lilyPads = [], petals = [];
+  function initScenery() {
+    stones = Array.from({ length: 18 }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      rx: 22 + Math.random() * 44, ry: 16 + Math.random() * 28,
+      rot: Math.random() * Math.PI,
+      shade: 16 + Math.floor(Math.random() * 14)
+    }));
+    lilyPads = Array.from({ length: 11 }, () => ({
+      x: 80 + Math.random() * (W - 160),
+      y: 90 + Math.random() * (H - 180),
+      r: 26 + Math.random() * 22,
+      notch: Math.random() * Math.PI * 2,
+      bobPhase: Math.random() * 6,
+      bloomed: Math.random() < 0.35
+    }));
+    petals = Array.from({ length: 28 }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: 14 + Math.random() * 18, vy: 18 + Math.random() * 20,
+      rot: Math.random() * 6, rotSpd: (Math.random() - 0.5) * 2.2,
+      size: 4.5 + Math.random() * 4.5, phase: Math.random() * 6
+    }));
+  }
+  initScenery();
+
+  // Articulated Koi Builder
+  function createKoi(x, y, scale, palette) {
+    const segs = [];
+    for (let i = 0; i < 10; i++) segs.push({ x: x - i * 8 * scale, y });
+    return { x, y, vx: 0, vy: 0, angle: 0, scale, palette, segs, swimPhase: Math.random() * 6 };
+  }
+
+  function updateKoiSpine(koi, dt, speed) {
+    koi.swimPhase += dt * (4.5 + speed * 0.018);
+    koi.segs[0].x = koi.x;
+    koi.segs[0].y = koi.y;
+    const spacing = 7.5 * koi.scale;
+    for (let i = 1; i < koi.segs.length; i++) {
+      const prev = koi.segs[i - 1], cur = koi.segs[i];
+      const dx = cur.x - prev.x, dy = cur.y - prev.y;
+      const a = Math.atan2(dy, dx);
+      cur.x = prev.x + Math.cos(a) * spacing;
+      cur.y = prev.y + Math.sin(a) * spacing;
+    }
+  }
+
+  function getRenderSegs(koi) {
+    const out = [];
+    for (let i = 0; i < koi.segs.length; i++) {
+      const s = koi.segs[i];
+      if (i === 0) {
+        out.push({ x: s.x, y: s.y });
+      } else {
+        const prev = koi.segs[i - 1];
+        const a = Math.atan2(s.y - prev.y, s.x - prev.x);
+        const perp = a + Math.PI / 2;
+        const amp = Math.sin(koi.swimPhase - i * 0.58) * (i * 0.95 * koi.scale);
+        out.push({ x: s.x + Math.cos(perp) * amp, y: s.y + Math.sin(perp) * amp });
+      }
+    }
+    return out;
+  }
+
+  function drawKoi(koi) {
+    const segs = getRenderSegs(koi);
+    const widths = [11, 13.5, 13, 11.2, 9.2, 7.2, 5.4, 3.8, 2.4, 1.4].map(w => w * koi.scale);
+
+    // Soft underwater shadow
+    ctx.save();
+    ctx.translate(10, 14);
+    ctx.fillStyle = 'rgba(0, 8, 12, 0.32)';
+    for (let i = 0; i < segs.length; i++) {
+      ctx.beginPath(); ctx.arc(segs[i].x, segs[i].y, widths[i], 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Pectoral & tail fins
+    const head = segs[0], neck = segs[2], tail = segs[segs.length - 1], preTail = segs[segs.length - 2];
+    const headAng = Math.atan2(head.y - segs[1].y, head.x - segs[1].x);
+    const tailAng = Math.atan2(tail.y - preTail.y, tail.x - preTail.x);
+
+    ctx.save();
+    ctx.fillStyle = koi.palette.fin;
+    // Left & right pectoral fins
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(neck.x, neck.y);
+      ctx.rotate(headAng + side * (1.05 + Math.sin(koi.swimPhase) * 0.18));
+      ctx.beginPath();
+      ctx.ellipse(9 * koi.scale, 0, 12 * koi.scale, 5 * koi.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Flowing caudal tail fin
+    ctx.save();
+    ctx.translate(tail.x, tail.y);
+    ctx.rotate(tailAng);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(16 * koi.scale, -14 * koi.scale, 24 * koi.scale, -8 * koi.scale);
+    ctx.quadraticCurveTo(14 * koi.scale, 0, 24 * koi.scale, 8 * koi.scale);
+    ctx.quadraticCurveTo(16 * koi.scale, 14 * koi.scale, 0, 0);
+    ctx.fill();
+    ctx.restore();
+
+    // Body segments (tail to head so head overlaps cleanly)
+    for (let i = segs.length - 1; i >= 0; i--) {
+      const s = segs[i];
+      ctx.fillStyle = (i === 1 || i === 4 || i === 6) ? koi.palette.spot : koi.palette.body;
+      ctx.beginPath(); ctx.arc(s.x, s.y, widths[i], 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Eyes
+    ctx.fillStyle = '#101418';
+    for (const side of [-1, 1]) {
+      const ex = head.x + Math.cos(headAng + side * 0.8) * (7.5 * koi.scale);
+      const ey = head.y + Math.sin(headAng + side * 0.8) * (7.5 * koi.scale);
+      ctx.beginPath(); ctx.arc(ex, ey, 1.8 * koi.scale, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Input
+  const target = { x: W / 2, y: H / 2 };
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space') { e.preventDefault(); triggerWavePulse(); }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  canvas.addEventListener('pointermove', e => { target.x = e.clientX; target.y = e.clientY; });
+  canvas.addEventListener('pointerdown', e => {
+    ensureAudio();
+    target.x = e.clientX; target.y = e.clientY;
+    addRipple(e.clientX, e.clientY, 55, 'rgba(180, 245, 255, 0.55)');
+    if (state === 'playing') triggerWavePulse();
+  });
+
+  // Entities
+  let state = 'menu';
+  let time = 0, score = 0, hp = 3, invuln = 0, pulseCd = 0;
+  let playerKoi = createKoi(W / 2, H / 2, 1.15, { body: '#fff4df', spot: '#ff6347', fin: 'rgba(255, 215, 160, 0.52)' });
+  let followers = [];
+  let spiritOrbs = [], babyKois = [], lanterns = [], whirlpools = [], ripples = [], particles = [], popups = [];
+
+  function addRipple(x, y, maxR = 70, color = 'rgba(195, 248, 255, 0.55)') {
+    ripples.push({ x, y, r: 6, maxR, color, life: 1 });
+  }
+  function addPopup(x, y, text, color = '#ffd47d') {
+    popups.push({ x, y, text, color, life: 1.2, vy: -38 });
+  }
+
+  function triggerWavePulse() {
+    if (state !== 'playing' || pulseCd > 0) return;
+    pulseCd = 1.6;
+    addRipple(playerKoi.x, playerKoi.y, 175, 'rgba(140, 255, 235, 0.8)');
+    addRipple(playerKoi.x, playerKoi.y, 115, 'rgba(255, 224, 140, 0.7)');
+    chime(KOTO[Math.floor(Math.random() * KOTO.length)], 0.85, 0.09);
+
+    // Scatter whirlpools & purify lily pads
+    for (let i = whirlpools.length - 1; i >= 0; i--) {
+      const w = whirlpools[i];
+      if (Math.hypot(w.x - playerKoi.x, w.y - playerKoi.y) < 185) {
+        score += 90;
+        addPopup(w.x, w.y, 'THANH TẨY +90', '#8cf7e8');
+        whirlpools.splice(i, 1);
+      }
+    }
+    for (const pad of lilyPads) {
+      if (!pad.bloomed && Math.hypot(pad.x - playerKoi.x, pad.y - playerKoi.y) < 160) {
+        pad.bloomed = true;
+        score += 60;
+        addPopup(pad.x, pad.y - 12, 'HOA SEN NỞ +60', '#ffb5c8');
+      }
+    }
+  }
+  pulseBtn.addEventListener('click', triggerWavePulse);
+
+  function spawnOrb() {
+    spiritOrbs.push({
+      x: 70 + Math.random() * (W - 140),
+      y: 80 + Math.random() * (H - 160),
+      phase: Math.random() * 6
+    });
+  }
+  function spawnBaby() {
+    const palettes = [
+      { body: '#ffd670', spot: '#ff7b54', fin: 'rgba(255,235,170,0.55)' },
+      { body: '#ffffff', spot: '#ff5c8a', fin: 'rgba(255,205,220,0.55)' },
+      { body: '#85f4ff', spot: '#42a5f5', fin: 'rgba(180,245,255,0.5)' }
+    ];
+    const bx = 70 + Math.random() * (W - 140), by = 80 + Math.random() * (H - 160);
+    babyKois.push({ koi: createKoi(bx, by, 0.65, palettes[Math.floor(Math.random() * palettes.length)]), wanderA: Math.random() * 6 });
+  }
+  function spawnLantern() {
+    lanterns.push({
+      x: 90 + Math.random() * (W - 180),
+      y: 100 + Math.random() * (H - 200),
+      r: 22, phase: Math.random() * 6
+    });
+  }
+  function spawnWhirlpool() {
+    for (let a = 0; a < 8; a++) {
+      const wx = 80 + Math.random() * (W - 160), wy = 90 + Math.random() * (H - 180);
+      if (Math.hypot(wx - playerKoi.x, wy - playerKoi.y) > 190) {
+        whirlpools.push({ x: wx, y: wy, r: 26, rot: 0, life: 11 });
+        break;
+      }
+    }
+  }
+
+  function startGame() {
+    ensureAudio();
+    state = 'playing';
+    overlay.classList.add('hidden');
+    summary.classList.remove('show');
+    score = 0; hp = 3; invuln = 1.0; pulseCd = 0;
+    playerKoi = createKoi(W / 2, H / 2, 1.15, { body: '#fff4df', spot: '#ff6347', fin: 'rgba(255, 215, 160, 0.55)' });
+    followers = [];
+    spiritOrbs = []; babyKois = []; lanterns = []; whirlpools = []; ripples = []; particles = []; popups = [];
+    initScenery();
+    for (let i = 0; i < 6; i++) spawnOrb();
+    for (let i = 0; i < 3; i++) spawnBaby();
+    for (let i = 0; i < 2; i++) spawnLantern();
+    heartsPill.style.display = zenMode ? 'none' : 'block';
+    hpEl.textContent = '🪷🪷🪷';
+    chime(440, 0.9, 0.1);
+  }
+  playBtn.addEventListener('click', startGame);
+
+  let orbCd = 1.5, whirlCd = 3.5;
+
+  function update(dt) {
+    time += dt;
+
+    // Petals drift continuously
+    for (const p of petals) {
+      p.x += (p.vx + Math.sin(time + p.phase) * 12) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.rotSpd * dt;
+      if (p.x > W + 20) p.x = -20;
+      if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+    }
+
+    // Ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.r += (r.maxR - r.r) * dt * 2.5;
+      r.life -= dt * 0.85;
+      if (r.life <= 0) ripples.splice(i, 1);
+    }
+
+    if (state !== 'playing') {
+      // Gentle idle swimming on menu
+      const tx = W * 0.5 + Math.cos(time * 0.55) * (W * 0.22);
+      const ty = H * 0.5 + Math.sin(time * 0.9) * (H * 0.18);
+      playerKoi.x += (tx - playerKoi.x) * dt * 2.2;
+      playerKoi.y += (ty - playerKoi.y) * dt * 2.2;
+      updateKoiSpine(playerKoi, dt, 130);
+      return;
+    }
+
+    if (invuln > 0) invuln -= dt;
+    if (pulseCd > 0) pulseCd -= dt;
+
+    // Keyboard steering overrides mouse target gently
+    const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+    if (kx !== 0 || ky !== 0) {
+      target.x = Math.max(30, Math.min(W - 30, playerKoi.x + kx * 140));
+      target.y = Math.max(30, Math.min(H - 30, playerKoi.y + ky * 140));
+    }
+
+    const dx = target.x - playerKoi.x, dy = target.y - playerKoi.y;
+    const dist = Math.hypot(dx, dy);
+    const moveSpd = Math.min(340, dist * 3.1);
+    if (dist > 4) {
+      playerKoi.vx = (dx / dist) * moveSpd;
+      playerKoi.vy = (dy / dist) * moveSpd;
+      playerKoi.x += playerKoi.vx * dt;
+      playerKoi.y += playerKoi.vy * dt;
+      if (Math.random() < dt * (moveSpd / 55)) {
+        addRipple(playerKoi.x, playerKoi.y, 40, 'rgba(185, 245, 255, 0.25)');
+      }
+    }
+    updateKoiSpine(playerKoi, dt, moveSpd);
+
+    // Followers trail smoothly behind playerKoi tail
+    let leader = playerKoi;
+    for (let i = 0; i < followers.length; i++) {
+      const f = followers[i];
+      const anchor = leader.segs[leader.segs.length - 1];
+      const fdx = anchor.x - f.x, fdy = anchor.y - f.y;
+      const fd = Math.hypot(fdx, fdy);
+      if (fd > 22) {
+        f.x += (fdx / fd) * Math.min(300, fd * 4.2) * dt;
+        f.y += (fdy / fd) * Math.min(300, fd * 4.2) * dt;
+      }
+      updateKoiSpine(f, dt, fd * 4);
+      leader = f;
+    }
+
+    // Spawners
+    orbCd -= dt;
+    if (orbCd <= 0 && spiritOrbs.length < 7) { spawnOrb(); orbCd = 1.6; }
+    if (babyKois.length + followers.length < 4 && Math.random() < dt * 0.45) spawnBaby();
+
+    if (!zenMode) {
+      whirlCd -= dt;
+      if (whirlCd <= 0 && whirlpools.length < 5) {
+        spawnWhirlpool();
+        whirlCd = Math.max(2.6, 5.2 - score * 0.0005);
+      }
+    }
+
+    // Orbs pickup
+    for (let i = spiritOrbs.length - 1; i >= 0; i--) {
+      const o = spiritOrbs[i];
+      o.phase += dt * 3;
+      if (Math.hypot(o.x - playerKoi.x, o.y - playerKoi.y) < 32) {
+        score += 50;
+        addRipple(o.x, o.y, 65, 'rgba(255, 224, 140, 0.65)');
+        addPopup(o.x, o.y - 12, '+50', '#ffd47d');
+        chime(KOTO[Math.floor(Math.random() * KOTO.length)], 0.7, 0.08);
+        spiritOrbs.splice(i, 1);
+      }
+    }
+
+    // Baby koi pickup
+    for (let i = babyKois.length - 1; i >= 0; i--) {
+      const b = babyKois[i];
+      b.wanderA += (Math.random() - 0.5) * dt * 2;
+      b.koi.x = Math.max(40, Math.min(W - 40, b.koi.x + Math.cos(b.wanderA) * 35 * dt));
+      b.koi.y = Math.max(40, Math.min(H - 40, b.koi.y + Math.sin(b.wanderA) * 35 * dt));
+      updateKoiSpine(b.koi, dt, 40);
+
+      if (followers.length < 4 && Math.hypot(b.koi.x - playerKoi.x, b.koi.y - playerKoi.y) < 34) {
+        followers.push(b.koi);
+        babyKois.splice(i, 1);
+        addPopup(playerKoi.x, playerKoi.y - 20, 'CÁ CON ĐÃ THEO!', '#ffb5c8');
+        chime(587.33, 0.7, 0.09);
+      }
+    }
+
+    // Lantern delivery
+    for (let i = lanterns.length - 1; i >= 0; i--) {
+      const l = lanterns[i];
+      l.phase += dt * 2;
+      if (followers.length > 0 && Math.hypot(l.x - playerKoi.x, l.y - playerKoi.y) < 42) {
+        const count = followers.length;
+        const pts = count * 180 + (count >= 3 ? 250 : 0);
+        score += pts;
+        followers = [];
+        addRipple(l.x, l.y, 130, 'rgba(255, 212, 125, 0.85)');
+        addPopup(l.x, l.y - 24, `ĐOÀN TỤ x${count} +${pts}!`, '#ffd47d');
+        chime(523.25, 0.9, 0.1);
+        setTimeout(() => chime(659.25, 0.9, 0.09), 110);
+        lanterns.splice(i, 1);
+        spawnLantern();
+      }
+    }
+
+    // Whirlpools
+    for (let i = whirlpools.length - 1; i >= 0; i--) {
+      const w = whirlpools[i];
+      w.rot -= dt * 3.4;
+      w.life -= dt;
+      if (w.life <= 0) { whirlpools.splice(i, 1); continue; }
+      if (!zenMode && invuln <= 0 && Math.hypot(w.x - playerKoi.x, w.y - playerKoi.y) < w.r + 6) {
+        hp--;
+        invuln = 1.6;
+        hpEl.textContent = '🪷'.repeat(Math.max(0, hp));
+        addRipple(playerKoi.x, playerKoi.y, 110, 'rgba(255, 110, 140, 0.75)');
+        addPopup(playerKoi.x, playerKoi.y - 20, '-1 CÁNH SEN', '#ff8099');
+        chime(196, 0.5, 0.11);
+        whirlpools.splice(i, 1);
+        if (hp <= 0) {
+          state = 'gameover';
+          if (score > bestScore) {
+            bestScore = Math.floor(score);
+            localStorage.setItem(BEST_KEY, String(bestScore));
+            bestEl.textContent = bestScore.toLocaleString('vi-VN');
+          }
+          overTitle.textContent = 'Hồ Sen Tĩnh Lặng';
+          overDesc.textContent = 'Các cánh sen đã khép lại sau hành trình đầy thi vị. Bạn có thể thử lại hoặc chuyển sang Chế độ Thiền Tịnh!';
+          fScore.textContent = Math.floor(score).toLocaleString('vi-VN');
+          fBest.textContent = bestScore.toLocaleString('vi-VN');
+          summary.classList.add('show');
+          playBtn.textContent = 'BƠI LẠI NGAY';
+          setTimeout(() => overlay.classList.remove('hidden'), 500);
+        }
+      }
+    }
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      popups[i].y += popups[i].vy * dt;
+      popups[i].life -= dt;
+      if (popups[i].life <= 0) popups.splice(i, 1);
+    }
+
+    scoreEl.textContent = Math.floor(score).toLocaleString('vi-VN');
+    followersEl.textContent = `${followers.length} / 4`;
+    pulseBtn.textContent = pulseCd > 0 ? `💧 Hồi sóng (${pulseCd.toFixed(1)}s)` : '💧 Sóng Thanh Tẩy (Click / Space)';
+  }
+
+  function render() {
+    // 1. Deep Jade Pond Gradient
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+    bg.addColorStop(0, '#10494f');
+    bg.addColorStop(0.55, '#092c32');
+    bg.addColorStop(1, '#041418');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Smooth River Stones on pond bed
+    for (const s of stones) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = `rgba(${s.shade}, ${s.shade + 18}, ${s.shade + 22}, 0.55)`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Subtle Animated Caustics Shimmer
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(130, 235, 235, 0.045)';
+    ctx.lineWidth = 22;
+    for (let band = 0; band < 4; band++) {
+      ctx.beginPath();
+      const baseY = (H / 4) * (band + 0.5);
+      for (let x = 0; x <= W; x += 48) {
+        const y = baseY + Math.sin(x * 0.008 + time * 0.9 + band * 1.7) * 42;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. Ink Whirlpools (underwater hazards)
+    for (const w of whirlpools) {
+      ctx.save();
+      ctx.translate(w.x, w.y);
+      ctx.rotate(w.rot);
+      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, w.r * 1.4);
+      aura.addColorStop(0, 'rgba(10, 8, 16, 0.92)');
+      aura.addColorStop(0.7, 'rgba(38, 22, 48, 0.5)');
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(0, 0, w.r * 1.4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = 'rgba(195, 130, 175, 0.55)';
+      ctx.lineWidth = 2;
+      for (let arm = 0; arm < 3; arm++) {
+        ctx.beginPath();
+        for (let t = 0; t < 1; t += 0.1) {
+          const a = arm * (Math.PI * 2 / 3) + t * 3.5;
+          const r = t * w.r;
+          const px = Math.cos(a) * r, py = Math.sin(a) * r;
+          if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 5. Swimming Koi Fish (Baby, Followers, Player)
+    for (const b of babyKois) drawKoi(b.koi);
+    for (const f of followers) drawKoi(f);
+    if (invuln <= 0 || Math.floor(time * 14) % 2 === 0) drawKoi(playerKoi);
+
+    // 6. Spirit Orbs
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const o of spiritOrbs) {
+      const g = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, 20 + Math.sin(o.phase) * 3);
+      g.addColorStop(0, '#fffbe6');
+      g.addColorStop(0.4, 'rgba(255, 212, 125, 0.75)');
+      g.addColorStop(1, 'rgba(255, 212, 125, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(o.x, o.y, 22, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 7. Water Ripples
+    for (const r of ripples) {
+      ctx.strokeStyle = r.color;
+      ctx.globalAlpha = Math.max(0, r.life);
+      ctx.lineWidth = 2 * r.life;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 8. Lily Pads & Lotus Blossoms
+    for (const pad of lilyPads) {
+      const bob = Math.sin(time * 1.4 + pad.bobPhase) * 3;
+      ctx.save();
+      ctx.translate(pad.x, pad.y + bob);
+      ctx.fillStyle = 'rgba(0, 12, 14, 0.35)';
+      ctx.beginPath(); ctx.arc(6, 8, pad.r, pad.notch + 0.35, pad.notch + Math.PI * 2 - 0.15); ctx.lineTo(6, 8); ctx.closePath(); ctx.fill();
+
+      const pGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, pad.r);
+      pGrad.addColorStop(0, '#3a8c6e');
+      pGrad.addColorStop(1, '#1d5c48');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, pad.r, pad.notch + 0.35, pad.notch + Math.PI * 2 - 0.15);
+      ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+
+      if (pad.bloomed) {
+        for (let k = 0; k < 8; k++) {
+          ctx.save();
+          ctx.rotate((k / 8) * Math.PI * 2 + time * 0.15);
+          ctx.fillStyle = k % 2 === 0 ? '#ffc2d4' : '#ffe5ec';
+          ctx.beginPath();
+          ctx.ellipse(8, 0, 9, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 9. Floating Paper Lanterns
+    for (const l of lanterns) {
+      const ly = l.y + Math.sin(l.phase) * 4;
+      const glow = ctx.createRadialGradient(l.x, ly, 4, l.x, ly, 75);
+      glow.addColorStop(0, 'rgba(255, 224, 140, 0.85)');
+      glow.addColorStop(0.35, 'rgba(255, 165, 80, 0.32)');
+      glow.addColorStop(1, 'rgba(255, 140, 60, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(l.x, ly, 75, 0, Math.PI * 2); ctx.fill();
+
+      // Wooden frame + glowing paper box
+      ctx.fillStyle = '#3b2416';
+      ctx.fillRect(l.x - 16, ly - 16, 32, 32);
+      ctx.fillStyle = '#ffdf8e';
+      ctx.fillRect(l.x - 12, ly - 12, 24, 24);
+      ctx.fillStyle = '#fff9e6';
+      ctx.beginPath(); ctx.arc(l.x, ly, 6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 10. Drifting Cherry Blossom Petals
+    for (const p of petals) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = 'rgba(255, 198, 218, 0.82)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Popups
+    ctx.textAlign = 'center';
+    ctx.font = '800 14px "Segoe UI", sans-serif';
+    for (const f of popups) {
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = f.color;
+      ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 5;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

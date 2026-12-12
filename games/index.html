@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcade Collection — 6 Game HTML Đồ Họa Đẹp</title>
+<style>
+  :root {
+    --bg: #070913;
+    --card: rgba(16, 20, 38, 0.72);
+    --border: rgba(155, 210, 255, 0.16);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 18% 12%, #19224a 0%, #090c1a 48%, #04050c 100%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #eef4ff;
+    overflow-x: hidden;
+  }
+  #bgCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  }
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 1200px; margin: 0 auto; padding: 48px 24px 64px;
+  }
+  header { text-align: center; margin-bottom: 44px; }
+  .top-nav { margin-bottom: 18px; }
+  .back-home {
+    display: inline-block; padding: 7px 14px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #dbe8ff; font-size: 12.5px; font-weight: 600;
+    text-decoration: none; transition: background 0.2s, border-color 0.2s;
+  }
+  .back-home:hover {
+    background: rgba(111, 247, 232, 0.14);
+    border-color: rgba(111, 247, 232, 0.4);
+  }
+  .pill {
+    display: inline-block; padding: 6px 14px; border-radius: 99px;
+    background: rgba(111, 247, 232, 0.12);
+    border: 1px solid rgba(111, 247, 232, 0.34);
+    color: #6ff7e8; font-size: 11px; font-weight: 700;
+    letter-spacing: 1.6px; text-transform: uppercase; margin-bottom: 14px;
+  }
+  h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 900; letter-spacing: -0.8px;
+    background: linear-gradient(135deg, #ffffff 0%, #7ef9ff 45%, #ff85d8 80%, #ffd875 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .lead {
+    max-width: 680px; margin: 0 auto;
+    font-size: 15px; color: rgba(215, 228, 255, 0.78); line-height: 1.6;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+  }
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    transition: transform 0.24s cubic-bezier(.2,.8,.2,1), border-color 0.24s, box-shadow 0.24s;
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(135, 235, 255, 0.45);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+  }
+  .thumb-wrap {
+    position: relative; width: 100%; height: 185px; overflow: hidden;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .thumb-canvas { width: 100%; height: 100%; display: block; }
+  .style-badge {
+    position: absolute; top: 12px; left: 12px;
+    padding: 4px 10px; border-radius: 99px;
+    background: rgba(6, 10, 22, 0.72);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.18);
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.6px; color: #f5f9ff;
+  }
+  .best-badge {
+    position: absolute; bottom: 10px; right: 12px;
+    padding: 4px 10px; border-radius: 10px;
+    background: rgba(6, 10, 22, 0.75);
+    border: 1px solid rgba(255, 216, 117, 0.35);
+    font-size: 11px; font-weight: 700; color: #ffd875;
+  }
+  .body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+  .title-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .g-title { font-size: 21px; font-weight: 800; color: #fff; }
+  .g-sub { font-size: 12px; font-weight: 600; color: #7ceeff; margin-bottom: 10px; }
+  .g-desc { font-size: 13.5px; color: rgba(215, 228, 255, 0.76); line-height: 1.55; margin-bottom: 18px; flex: 1; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .tag {
+    font-size: 11px; padding: 4px 9px; border-radius: 8px;
+    background: rgba(255,255,255,0.06); color: rgba(225,236,255,0.82);
+  }
+  .play-link {
+    display: block; width: 100%; text-align: center; text-decoration: none;
+    padding: 13px 16px; border-radius: 13px; font-size: 14px; font-weight: 800;
+    color: #061020; transition: transform 0.16s, filter 0.16s;
+  }
+  .play-link:hover { transform: scale(1.015); filter: brightness(1.08); }
+
+  footer {
+    margin-top: 44px; text-align: center;
+    font-size: 12.5px; color: rgba(195, 212, 245, 0.55);
+  }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div class="wrap">
+  <div class="top-nav">
+    <a href="../index.html" class="back-home">← Trang chủ Portfolio</a>
+  </div>
+  <header>
+    <div class="pill">HTML5 Canvas & WebGL Showcase</div>
+    <h1>Bộ Sưu Tập 6 Game HTML</h1>
+    <p class="lead">
+      6 tựa game độc lập không cần thư viện ngoài, kết hợp 6 phong cách đồ họa riêng biệt: Cực quang phát sáng, Lưới vector biến dạng, WebGL 3D Synthwave, Giả kim đa diện, Hồ cá Koi thủy mặc và Sinh tồn Zombie chiến thuật.
+    </p>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    Mỗi trò chơi tự lưu kỷ lục trên trình duyệt và tích hợp âm thanh tổng hợp Web Audio API. Mở trực tiếp từng file .html hoặc chơi từ Hub này.
+  </footer>
+</div>
+
+<script>
+(() => {
+  const GAMES = [
+    {
+      id: 'luminal',
+      file: '01-luminal-drift.html',
+      title: 'Luminal Drift',
+      sub: 'Lướt Giữa Cực Quang',
+      style: 'Bioluminescent Parallax',
+      bestKey: 'luminal_drift_best_v1',
+      desc: 'Điều khiển linh điểu ánh sáng lướt qua bầu trời cực quang chuyển màu theo thời gian thực, xuyên vòng cộng hưởng và kích hoạt Xung Quang.',
+      tags: ['Cực quang động', 'Núi Parallax 3 lớp', 'Dải lụa phát sáng'],
+      grad: 'linear-gradient(135deg, #6ff7e8, #4ba3ff)'
+    },
+    {
+      id: 'bastion',
+      file: '02-aether-bastion.html',
+      title: 'Aether Bastion',
+      sub: 'Pháo Đài Vector Neon',
+      style: 'Deformable Cyber-Grid',
+      bestKey: 'aether_bastion_best_v1',
+      desc: 'Đấu trường bắn súng hai cần với lưới không gian lò xo biến dạng theo từng vụ nổ, hố đen hút lưới và drone vệ tinh nâng cấp.',
+      tags: ['Lưới vật lý co giãn', 'Hiệu ứng hạt tốc độ', 'EMP Shockwave'],
+      grad: 'linear-gradient(135deg, #00e5ff, #ff47e6)'
+    },
+    {
+      id: 'solaris',
+      file: '03-solaris-odyssey.html',
+      title: 'Solaris Odyssey',
+      sub: 'Phi Cơ 3D WebGL',
+      style: 'True 3D WebGL Shaders',
+      bestKey: 'solaris_odyssey_best_v1',
+      desc: 'Đua phi cơ 3D WebGL thuần vượt hẻm núi Synthwave hướng về mặt trời rực cháy, bật phản lực nhảy qua chướng ngại và Hyper-Warp.',
+      tags: ['WebGL 3D Shaders', 'Địa hình hẻm núi 3D', 'Mặt trời Synthwave'],
+      grad: 'linear-gradient(135deg, #ffd466, #ff4ea6)'
+    },
+    {
+      id: 'chrono',
+      file: '04-chrono-alchemist.html',
+      title: 'Chrono Alchemist',
+      sub: 'Giả Kim Đấu Ngọc',
+      style: 'Arcane Jewel Fantasy',
+      bestKey: 'chrono_alchemist_best_v1',
+      desc: 'Ghép đá quý đa diện tích tụ Mana, tạo Bom Cổ Ngữ & Tinh Cầu Cầu Vồng để tung phép thuật tiêu diệt các Hộ Vệ Thời Gian.',
+      tags: ['Đá quý đa diện', 'Sét & Thiên Hỏa', 'Đấu Boss theo tầng'],
+      grad: 'linear-gradient(135deg, #f5c869, #e67e22)'
+    },
+    {
+      id: 'koi',
+      file: '05-koi-lanterns.html',
+      title: 'Koi & Lanterns',
+      sub: 'Hồ Cá Chép & Đèn Lồng',
+      style: 'Sumi-e Water Garden',
+      bestKey: 'koi_lanterns_best_v1',
+      desc: 'Hồ sen thủy mặc tĩnh lặng với cá chép Koi uốn lượn theo đốt sống, gợn sóng nước tương tác, hoa anh đào rơi và chế độ Thiền Tịnh.',
+      tags: ['Động học đốt sống', 'Sóng nước & Sen nở', 'Chế độ Thiền / Thử thách'],
+      grad: 'linear-gradient(135deg, #ffd47d, #ff9a76)'
+    },
+    {
+      id: 'dead',
+      file: '06-dead-bastion.html',
+      title: 'Dead Bastion 3D',
+      sub: 'Sinh Tồn & Giải Phóng Thành Phố',
+      style: '3D WebGL Lit Survival',
+      bestKey: 'dead_bastion_best_v1',
+      bestLabel: 'Diệt Zombie',
+      desc: 'Phiên bản 3D WebGL ánh sáng chân thực (đèn pin, đèn đường, công trình đa tầng & sương mù). Chiếm 5 khu vực, xây căn cứ, cử đội chiến đấu và giải mã đại dịch.',
+      tags: ['Đồ họa 3D WebGL', 'Ánh sáng & Đổ bóng', 'Căn cứ & Đội chiến đấu'],
+      grad: 'linear-gradient(135deg, #ffb246, #ff4d5a)'
+    }
+  ];
+
+  const grid = document.getElementById('grid');
+  const previews = [];
+
+  for (const g of GAMES) {
+    const best = parseInt(localStorage.getItem(g.bestKey) || '0', 10);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="thumb-wrap">
+        <canvas class="thumb-canvas"></canvas>
+        <div class="style-badge">${g.style}</div>
+        <div class="best-badge">${g.bestLabel || 'Kỷ lục'}: ${best.toLocaleString('vi-VN')}</div>
+      </div>
+      <div class="body">
+        <div class="title-row"><div class="g-title">${g.title}</div></div>
+        <div class="g-sub">${g.sub}</div>
+        <p class="g-desc">${g.desc}</p>
+        <div class="tags">${g.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <a href="${g.file}" class="play-link" style="background:${g.grad}">Chơi ngay →</a>
+      </div>
+    `;
+    grid.appendChild(card);
+    const c = card.querySelector('.thumb-canvas');
+    previews.push({ id: g.id, canvas: c, ctx: c.getContext('2d') });
+  }
+
+  // Ambient Background Particles
+  const bg = document.getElementById('bgCanvas');
+  const bctx = bg.getContext('2d');
+  let BW = 0, BH = 0;
+  const bgStars = Array.from({ length: 70 }, () => ({
+    x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 1.8, p: Math.random() * 6
+  }));
+
+  function resize() {
+    BW = window.innerWidth; BH = window.innerHeight;
+    bg.width = BW; bg.height = BH;
+    for (const pr of previews) {
+      pr.canvas.width = pr.canvas.clientWidth * 1.5;
+      pr.canvas.height = pr.canvas.clientHeight * 1.5;
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function drawPreview(id, ctx, w, h, t) {
+    ctx.clearRect(0, 0, w, h);
+    if (id === 'luminal') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0a1535'); grad.addColorStop(0.6, '#184264'); grad.addColorStop(1, '#317678');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      // Aurora wave
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let x = 0; x < w; x += 10) {
+        const y = h * 0.34 + Math.sin(x * 0.02 + t * 1.5) * 18;
+        ctx.fillStyle = 'rgba(100, 245, 220, 0.14)';
+        ctx.fillRect(x, y - 35, 11, 60);
+      }
+      ctx.restore();
+      // Mountains
+      ctx.fillStyle = '#081326';
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 12) ctx.lineTo(x, h * 0.78 - Math.sin((x + t * 40) * 0.02) * 18);
+      ctx.lineTo(w, h); ctx.fill();
+      // Glider + trail
+      const gx = w * 0.45, gy = h * 0.45 + Math.sin(t * 2.5) * 10;
+      ctx.strokeStyle = 'rgba(111, 247, 232, 0.65)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(gx, gy);
+      for (let i = 1; i <= 14; i++) ctx.lineTo(gx - i * 9, gy + Math.sin(t * 2.5 - i * 0.35) * 10);
+      ctx.stroke();
+      ctx.fillStyle = '#eaffff';
+      ctx.beginPath(); ctx.moveTo(gx + 14, gy); ctx.lineTo(gx - 10, gy - 8); ctx.lineTo(gx - 10, gy + 8); ctx.closePath(); ctx.fill();
+    } else if (id === 'bastion') {
+      ctx.fillStyle = '#040611'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(0, 220, 255, 0.22)'; ctx.lineWidth = 1;
+      const cx = w * 0.5 + Math.cos(t) * 40, cy = h * 0.5 + Math.sin(t * 1.3) * 20;
+      for (let gx = 0; gx <= w; gx += 26) {
+        ctx.beginPath();
+        for (let gy = 0; gy <= h; gy += 16) {
+          const d = Math.hypot(gx - cx, gy - cy);
+          const push = Math.max(0, 1 - d / 95) * 14;
+          const ox = gx + ((gx - cx) / (d || 1)) * push;
+          const oy = gy + ((gy - cy) / (d || 1)) * push;
+          if (gy === 0) ctx.moveTo(ox, oy); else ctx.lineTo(ox, oy);
+        }
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= h; gy += 26) {
+        ctx.beginPath();
+        for (let gx = 0; gx <= w; gx += 16) {
+          const d = Math.hypot(gx - cx, gy - cy);
+          const push = Math.max(0, 1 - d / 95) * 14;
+          const ox = gx + ((gx - cx) / (d || 1)) * push;
+          const oy = gy + ((gy - cy) / (d || 1)) * push;
+          if (gx === 0) ctx.moveTo(ox, oy); else ctx.lineTo(ox, oy);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#ff47e6'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, ((t * 45) % 55) + 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#00f0ff';
+      ctx.beginPath(); ctx.moveTo(cx + 12, cy); ctx.lineTo(cx - 8, cy - 8); ctx.lineTo(cx - 8, cy + 8); ctx.closePath(); ctx.fill();
+    } else if (id === 'solaris') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#120324'); grad.addColorStop(0.55, '#5b1348'); grad.addColorStop(1, '#120420');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      // Synthwave sun
+      const sg = ctx.createLinearGradient(0, h * 0.14, 0, h * 0.56);
+      sg.addColorStop(0, '#ffd466'); sg.addColorStop(1, '#ff3d8b');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.48, 52, Math.PI, 0); ctx.fill();
+      // Perspective grid floor
+      ctx.fillStyle = '#0d031c'; ctx.fillRect(0, h * 0.52, w, h * 0.48);
+      ctx.strokeStyle = 'rgba(86, 246, 255, 0.55)'; ctx.lineWidth = 1.2;
+      for (let i = -7; i <= 7; i++) {
+        ctx.beginPath(); ctx.moveTo(w * 0.5 + i * 10, h * 0.52); ctx.lineTo(w * 0.5 + i * 65, h); ctx.stroke();
+      }
+      for (let z = 0; z < 6; z++) {
+        const p = ((z / 6 + t * 0.4) % 1);
+        const y = h * 0.52 + p * p * h * 0.48;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      // Ship silhouette
+      const sx = w * 0.5 + Math.sin(t * 2) * 35, sy = h * 0.82;
+      ctx.fillStyle = '#e8fbff';
+      ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx - 24, sy + 10); ctx.lineTo(sx + 24, sy + 10); ctx.closePath(); ctx.fill();
+    } else if (id === 'chrono') {
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.6);
+      grad.addColorStop(0, '#2a1548'); grad.addColorStop(1, '#0b0615');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      const cols = ['#ff5263', '#2394ff', '#0fb981', '#f7b731', '#9d4edd'];
+      for (let i = 0; i < 5; i++) {
+        const ang = t * 0.7 + (i * Math.PI * 2) / 5;
+        const gx = w * 0.5 + Math.cos(ang) * 78;
+        const gy = h * 0.5 + Math.sin(ang) * 36;
+        ctx.fillStyle = cols[i];
+        ctx.beginPath(); ctx.arc(gx, gy, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.beginPath(); ctx.arc(gx - 4, gy - 4, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(245, 200, 105, 0.5)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, 26 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.stroke();
+    } else if (id === 'koi') {
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.65);
+      grad.addColorStop(0, '#125056'); grad.addColorStop(1, '#051a1e');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      // Ripple
+      ctx.strokeStyle = 'rgba(180, 245, 255, 0.45)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(w * 0.35, h * 0.42, (t * 28) % 55, 0, Math.PI * 2); ctx.stroke();
+      // Mini Koi curve
+      const hx = w * 0.5 + Math.cos(t * 1.4) * 55;
+      const hy = h * 0.5 + Math.sin(t * 2.2) * 26;
+      for (let i = 7; i >= 0; i--) {
+        const sx = w * 0.5 + Math.cos(t * 1.4 - i * 0.14) * 55;
+        const sy = h * 0.5 + Math.sin(t * 2.2 - i * 0.14) * 26;
+        ctx.fillStyle = i % 3 === 1 ? '#ff6347' : '#fff4df';
+        ctx.beginPath(); ctx.arc(sx, sy, (9 - i * 0.9), 0, Math.PI * 2); ctx.fill();
+      }
+      // Lantern glow
+      ctx.fillStyle = 'rgba(255, 212, 125, 0.85)';
+      ctx.fillRect(w * 0.8 - 9, h * 0.26 - 9, 18, 18);
+    } else if (id === 'dead') {
+      ctx.fillStyle = '#0e131b'; ctx.fillRect(0, 0, w, h);
+      // Angled 3D road & 3D buildings silhouette
+      ctx.fillStyle = '#1b222c';
+      ctx.beginPath(); ctx.moveTo(0, h*0.58); ctx.lineTo(w, h*0.36); ctx.lineTo(w, h*0.86); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+      // 3D building blocks with lit windows
+      const drawBld = (bx, by, bw, bh, depth) => {
+        ctx.fillStyle = '#252d39'; ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#1a2028'; ctx.fillRect(bx + bw, by + 6, depth, bh);
+        ctx.fillStyle = '#343e4c';
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + depth, by - 8); ctx.lineTo(bx + bw + depth, by - 8); ctx.lineTo(bx + bw, by); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 200, 110, 0.45)';
+        ctx.fillRect(bx + 10, by + 14, 10, 12); ctx.fillRect(bx + 28, by + 32, 10, 12);
+      };
+      drawBld(w*0.08, h*0.18, 54, 62, 18);
+      drawBld(w*0.68, h*0.12, 64, 58, 20);
+      // Flashlight cone
+      const px = w * 0.28, py = h * 0.68, ang = -0.25 + Math.sin(t * 1.4) * 0.22;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const cone = ctx.createRadialGradient(px, py, 6, px, py, w * 0.58);
+      cone.addColorStop(0, 'rgba(255, 235, 180, 0.34)');
+      cone.addColorStop(1, 'rgba(255, 220, 140, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, w * 0.58, ang - 0.34, ang + 0.34); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#ffb246'; ctx.fillRect(px - 6, py - 14, 12, 16);
+      const bx = px + ((t * 280) % (w * 0.52));
+      ctx.strokeStyle = '#57d7ff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(bx, py - 8 + Math.sin(ang) * (bx - px)); ctx.lineTo(bx - 16, py - 8 + Math.sin(ang) * (bx - 16 - px)); ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        const zx = w * 0.62 + i * 24 + Math.sin(t * 2 + i) * 5;
+        const zy = h * 0.56 + i * 16;
+        ctx.fillStyle = i === 1 ? '#8c4b4b' : '#5c8266';
+        ctx.fillRect(zx - 5, zy - 12, 10, 15);
+      }
+    }
+  }
+
+  function frame(now) {
+    const t = now * 0.001;
+    bctx.clearRect(0, 0, BW, BH);
+    for (const s of bgStars) {
+      const a = 0.25 + 0.5 * Math.abs(Math.sin(t + s.p));
+      bctx.fillStyle = `rgba(185, 230, 255, ${a})`;
+      bctx.beginPath(); bctx.arc(s.x * BW, s.y * BH, s.r, 0, Math.PI * 2); bctx.fill();
+    }
+    for (const pr of previews) {
+      drawPreview(pr.id, pr.ctx, pr.canvas.width, pr.canvas.height, t);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
