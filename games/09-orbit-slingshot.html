@@ -280,6 +280,7 @@
   let wormholes = [];
   let particles = [];
   let wormCooldown = 0;
+  let claimedCrystals = new Set();
 
   function computeBox() {
     const hudRect = document.querySelector('.hud')?.getBoundingClientRect();
@@ -293,21 +294,28 @@
   function makeProceduralLevel(idx) {
     const seed = idx * 9301 + 49297;
     const rnd = (n) => Math.abs(Math.sin(seed + n * 78.233));
+    const shipPt = [0.13, 0.25 + rnd(5) * 0.5];
+    const goalPt = [0.87, 0.22 + rnd(9) * 0.56];
     const count = Math.min(4, 2 + (idx % 3));
     const pls = [];
     for (let i = 0; i < count; i++) {
+      const px = 0.3 + (i / count) * 0.42 + rnd(i) * 0.06;
+      const py = 0.22 + rnd(i + 10) * 0.56;
+      if (Math.hypot(px - shipPt[0], py - shipPt[1]) < 0.16) continue;
+      if (Math.hypot(px - goalPt[0], py - goalPt[1]) < 0.16) continue;
       pls.push({
-        x: 0.32 + (i / count) * 0.4 + rnd(i) * 0.08,
-        y: 0.25 + rnd(i + 10) * 0.5,
+        x: px,
+        y: py,
         r: 0.045 + rnd(i + 20) * 0.02,
         mass: 0.8 + rnd(i + 30) * 0.45,
         repel: (i + idx) % 3 === 1
       });
     }
+    if (pls.length === 0) pls.push({ x: 0.5, y: 0.5, r: 0.055, mass: 0.95, repel: false });
     return {
       hint: `Chặng ${idx + 1} (Vô tận): Điều chỉnh lực phóng vượt qua trường hấp dẫn`,
-      ship: [0.13, 0.25 + rnd(5) * 0.5],
-      goal: [0.87, 0.22 + rnd(9) * 0.56],
+      ship: shipPt,
+      goal: goalPt,
       planets: pls,
       crystals: [[0.35, 0.2 + rnd(1) * 0.6], [0.55, 0.2 + rnd(2) * 0.6], [0.73, 0.2 + rnd(3) * 0.6]],
       walls: idx % 2 === 1 ? [[0.5, 0.34, 0.5, 0.66]] : []
@@ -316,6 +324,7 @@
 
   function loadLevel(idx, keepShots = false) {
     computeBox();
+    if (!keepShots) claimedCrystals = new Set();
     const def = idx < LEVELS.length ? LEVELS[idx] : makeProceduralLevel(idx);
     ship = {
       x: box.x + def.ship[0] * box.w,
@@ -334,8 +343,8 @@
       mass: p.mass * box.s * 185,
       repel: !!p.repel
     }));
-    crystals = def.crystals.map(([cx, cy]) => ({
-      x: box.x + cx * box.w, y: box.y + cy * box.h, collected: false, r: 9
+    crystals = def.crystals.map(([cx, cy], ci) => ({
+      x: box.x + cx * box.w, y: box.y + cy * box.h, collected: claimedCrystals.has(ci), r: 9
     }));
     walls = (def.walls || []).map(([x1, y1, x2, y2]) => ({
       x1: box.x + x1 * box.w, y1: box.y + y1 * box.h,
@@ -497,9 +506,11 @@
       }
 
       // Crystals
-      for (const c of crystals) {
+      for (let ci = 0; ci < crystals.length; ci++) {
+        const c = crystals[ci];
         if (!c.collected && Math.hypot(ship.x - c.x, ship.y - c.y) <= c.r + ship.r + 4) {
           c.collected = true;
+          claimedCrystals.add(ci);
           score += 100;
           scoreEl.textContent = score.toLocaleString('vi-VN');
           saveBest();
@@ -605,19 +616,54 @@
     ctx.beginPath(); ctx.arc(0, 0, goal.r * 0.72, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    // Predicted trajectory when aiming
+    // Predicted trajectory when aiming (matches sub-stepped physics)
     if (aim.active && !ship.flying) {
       const v = getAimVelocity();
       if (v) {
         const simPos = { x: ship.x, y: ship.y };
         const simVel = { x: v.vx, y: v.vy };
+        let simWormCd = 0;
         ctx.save();
-        for (let i = 0; i < 42; i++) {
-          stepPhysics(simPos, simVel, 0.028);
-          ctx.fillStyle = `rgba(103, 232, 249, ${1 - i / 44})`;
+        for (let i = 0; i < 48; i++) {
+          let collided = false;
+          for (let sub = 0; sub < 3; sub++) {
+            stepPhysics(simPos, simVel, 0.008);
+            if (simWormCd > 0) simWormCd -= 0.008;
+            for (const p of planets) {
+              if (Math.hypot(simPos.x - p.x, simPos.y - p.y) <= p.r + ship.r) { collided = true; break; }
+            }
+            if (collided) break;
+            for (const w of walls) {
+              const wx = w.x2 - w.x1, wy = w.y2 - w.y1;
+              const len2 = wx * wx + wy * wy;
+              const wt = Math.max(0, Math.min(1, ((simPos.x - w.x1) * wx + (simPos.y - w.y1) * wy) / len2));
+              const px = w.x1 + wt * wx, py = w.y1 + wt * wy;
+              const dx = simPos.x - px, dy = simPos.y - py;
+              const dist = Math.hypot(dx, dy);
+              if (dist <= ship.r + 4 && dist > 0) {
+                const nx = dx / dist, ny = dy / dist;
+                const dot = simVel.x * nx + simVel.y * ny;
+                if (dot < 0) {
+                  simVel.x -= 2 * dot * nx; simVel.y -= 2 * dot * ny;
+                  simPos.x = px + nx * (ship.r + 5); simPos.y = py + ny * (ship.r + 5);
+                }
+              }
+            }
+            if (wormholes.length === 2 && simWormCd <= 0) {
+              for (let wi = 0; wi < 2; wi++) {
+                const wh = wormholes[wi];
+                if (Math.hypot(simPos.x - wh.x, simPos.y - wh.y) <= wh.r + ship.r) {
+                  simPos.x = wormholes[1 - wi].x; simPos.y = wormholes[1 - wi].y;
+                  simWormCd = 0.55; break;
+                }
+              }
+            }
+          }
+          ctx.fillStyle = `rgba(103, 232, 249, ${1 - i / 50})`;
           ctx.beginPath();
           ctx.arc(simPos.x, simPos.y, 2.5, 0, Math.PI * 2);
           ctx.fill();
+          if (collided) break;
         }
         ctx.restore();
 

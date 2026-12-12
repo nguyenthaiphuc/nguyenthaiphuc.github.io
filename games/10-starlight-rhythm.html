@@ -291,7 +291,8 @@
 
   let state = 'menu'; // menu | playing | done
   let currentTrack = TRACKS[0];
-  let songStartTime = 0;
+  let songStartMs = 0;
+  let hiddenAtMs = null;
   let songEndTime = 0;
   let nextStep = 0;
   let stepDur = 0.25;
@@ -342,41 +343,61 @@
     particles = [];
     judgeText = { text: 'CHUẨN BỊ!', color: '#38bdf8', timer: 1.2 };
     buildChart(currentTrack);
-    songStartTime = audioCtx ? audioCtx.currentTime : performance.now() * 0.001;
+    songStartMs = performance.now();
+    hiddenAtMs = null;
     state = 'playing';
     overlay.classList.add('hidden');
     updateHud();
   }
 
   function getSongTime() {
-    if (audioCtx) return audioCtx.currentTime - songStartTime;
-    return performance.now() * 0.001 - songStartTime;
+    const now = hiddenAtMs !== null ? hiddenAtMs : performance.now();
+    return Math.max(0, (now - songStartMs) / 1000);
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (state !== 'playing') return;
+    if (document.hidden) {
+      hiddenAtMs = performance.now();
+    } else if (hiddenAtMs !== null) {
+      songStartMs += performance.now() - hiddenAtMs;
+      hiddenAtMs = null;
+    }
+  });
 
   function updateHud() {
     scoreEl.textContent = score.toLocaleString('vi-VN');
     comboEl.textContent = `${combo}x`;
     const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
     accEl.textContent = `${acc}%`;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      bestEl.textContent = bestScore.toLocaleString('vi-VN');
+    }
   }
 
   function scheduleAudio(songT) {
-    if (!audioCtx) return;
+    if (!audioCtx || audioCtx.state !== 'running') return;
     const lookAhead = 0.18;
     const leadIn = 1.6;
+    const ctxNow = audioCtx.currentTime;
     while (true) {
       const stepTime = leadIn + nextStep * stepDur;
       if (stepTime > songT + lookAhead || stepTime > songEndTime - 1.2) break;
-      const absWhen = songStartTime + stepTime;
-      const bar = Math.floor(nextStep / 8);
-      const chord = currentTrack.chords[bar % currentTrack.chords.length];
-      if (nextStep % 2 === 0) {
-        playKick(absWhen);
-        playBass(chord[0], absWhen, stepDur * 1.7);
-      } else {
-        playHat(absWhen, nextStep % 4 === 2);
+      const offset = stepTime - songT;
+      if (offset >= -0.02) {
+        const absWhen = Math.max(ctxNow, ctxNow + offset);
+        const bar = Math.floor(nextStep / 8);
+        const chord = currentTrack.chords[bar % currentTrack.chords.length];
+        if (nextStep % 2 === 0) {
+          playKick(absWhen);
+          playBass(chord[0], absWhen, stepDur * 1.7);
+        } else {
+          playHat(absWhen, nextStep % 4 === 2);
+        }
+        playLead(chord[nextStep % chord.length], absWhen, stepDur * 0.85);
       }
-      playLead(chord[nextStep % chord.length], absWhen, stepDur * 0.85);
       nextStep++;
     }
   }
@@ -446,6 +467,16 @@
   });
 
   const activePointers = new Map();
+  canvas.addEventListener('pointerdown', e => {
+    if (state !== 'playing') return;
+    const g = getHighwayGeometry();
+    if (e.clientX >= g.hitX && e.clientX <= g.hitX + g.hitW) {
+      const lane = Math.min(3, Math.max(0, Math.floor((e.clientX - g.hitX) / g.hitLaneW)));
+      activePointers.set(e.pointerId, lane);
+      lanePressed[lane] = true;
+      triggerLane(lane);
+    }
+  });
   padBtns.forEach(btn => {
     const lane = Number(btn.dataset.lane);
     btn.addEventListener('pointerdown', e => {
@@ -542,13 +573,13 @@
     const g = getHighwayGeometry();
     const songT = state === 'playing' ? getSongTime() : 0;
 
-    // Equalizer bars behind highway
+    // Equalizer bars behind highway (clamped below HUD)
     const barCount = 24;
     const barW = W / barCount;
     for (let i = 0; i < barCount; i++) {
       const h = (16 + Math.abs(Math.sin(i * 0.65 + songT * 5)) * 56) * (0.6 + beatPulse * 0.6);
       ctx.fillStyle = `rgba(244, 114, 182, ${0.08 + beatPulse * 0.08})`;
-      ctx.fillRect(i * barW + 2, g.topY - h + 40, barW - 4, h);
+      ctx.fillRect(i * barW + 2, g.topY + 4, barW - 4, h);
     }
 
     // Highway trapezoid

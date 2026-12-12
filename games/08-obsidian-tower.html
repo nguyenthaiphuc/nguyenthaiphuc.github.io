@@ -269,6 +269,7 @@
   // Grid & Board layout (normalized 10x7 on desktop, 7x10 on portrait)
   let W = 0, H = 0, dpr = 1;
   let COLS = 10, ROWS = 7;
+  let lastPortrait = null;
   let tile = 56, boardX = 0, boardY = 0;
   let pathCells = [];
   let pathPoints = [];
@@ -282,6 +283,9 @@
 
   function setupBoard() {
     const portrait = H > W * 1.05;
+    const oldCols = COLS, oldRows = ROWS, oldTile = tile, oldBX = boardX, oldBY = boardY;
+    const flipped = lastPortrait !== null && lastPortrait !== portrait;
+    lastPortrait = portrait;
     COLS = portrait ? 7 : 10;
     ROWS = portrait ? 10 : 7;
 
@@ -331,20 +335,26 @@
       }
     }
 
-    // Re-sync existing towers if resized
+    // Re-sync existing towers & enemies if resized / rotated
     for (const t of towers) {
+      if (flipped) {
+        const tmp = t.c; t.c = t.r; t.r = tmp;
+      }
+      const def = TOWER_DEFS.find(d => d.id === t.id);
       const slot = buildSlots.find(s => s.c === t.c && s.r === t.r);
       if (slot) {
         slot.tower = t;
         t.x = slot.x; t.y = slot.y;
       }
+      if (def) t.range = def.range * (tile / 56) * (1 + (t.level - 1) * 0.14);
     }
-    for (const e of enemies) {
-      if (e.wp < pathPoints.length) {
-        const pt = pathPoints[Math.max(0, e.wp - 1)];
-        // keep relative position clamped cleanly
-        e.x = Math.max(boardX, Math.min(boardX + tile * COLS, e.x));
-        e.y = Math.max(boardY, Math.min(boardY + tile * ROWS, e.y));
+    if (oldTile > 0) {
+      for (const e of enemies) {
+        let nx = (e.x - oldBX) / oldTile;
+        let ny = (e.y - oldBY) / oldTile;
+        if (flipped) { const tmp = nx; nx = ny; ny = tmp; }
+        e.x = boardX + nx * tile;
+        e.y = boardY + ny * tile;
       }
     }
   }
@@ -374,9 +384,9 @@
   let spawnTimer = 0;
   let waveActive = false;
 
-  function renderDock() {
+  function initDock() {
     dock.innerHTML = TOWER_DEFS.map(t => `
-      <button type="button" class="tower-btn ${selectedType === t.id ? 'selected' : ''} ${gold < t.cost ? 'cant' : ''}" data-tid="${t.id}">
+      <button type="button" class="tower-btn" data-tid="${t.id}">
         <span class="t-name">${t.icon} ${t.name}</span>
         <span class="t-cost">${t.cost}g</span>
       </button>
@@ -390,14 +400,29 @@
     });
   }
 
+  function renderDock() {
+    if (!dock.children.length) initDock();
+    dock.querySelectorAll('.tower-btn').forEach(btn => {
+      const def = TOWER_DEFS.find(t => t.id === btn.dataset.tid);
+      btn.classList.toggle('selected', selectedType === btn.dataset.tid);
+      btn.classList.toggle('cant', !def || gold < def.cost);
+    });
+  }
+
   function updateHud() {
     goldEl.textContent = String(gold);
     livesEl.textContent = String(lives);
     waveEl.textContent = `${wave} / ${MAX_WAVES}`;
     scoreEl.textContent = score.toLocaleString('vi-VN');
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      bestEl.textContent = bestScore.toLocaleString('vi-VN');
+    }
     waveBtn.disabled = waveActive || wave >= MAX_WAVES;
     waveBtn.textContent = waveActive ? `Đợt ${wave}...` : wave >= MAX_WAVES ? 'Hoàn thành!' : `▶ Gọi Đợt ${wave + 1}`;
     renderDock();
+    if (inspectedTower) openInspector(inspectedTower);
   }
 
   function openInspector(t) {
@@ -410,6 +435,7 @@
     upBtn.textContent = t.level >= 3 ? 'Tối đa' : `Nâng Lv.${t.level + 1} (${upCost}g)`;
     upBtn.disabled = t.level >= 3 || gold < upCost;
     sellBtn.textContent = `Bán (+${sellVal}g)`;
+    inspector.style.bottom = `${(dock.offsetHeight || 68) + 18}px`;
     inspector.classList.add('show');
   }
 
@@ -426,7 +452,7 @@
     gold -= upCost;
     inspectedTower.level++;
     inspectedTower.invested += upCost;
-    inspectedTower.range = def.range * (1 + (inspectedTower.level - 1) * 0.14);
+    inspectedTower.range = def.range * (tile / 56) * (1 + (inspectedTower.level - 1) * 0.14);
     inspectedTower.rate = def.rate * Math.pow(0.88, inspectedTower.level - 1);
     tone(620, 0.16, 'triangle', 0.08, 1.4);
     spawnParticles(inspectedTower.x, inspectedTower.y, def.color, 14, 150);
@@ -570,6 +596,7 @@
 
   function finishGame(won) {
     state = 'gameover';
+    closeInspector();
     if (score > bestScore) {
       bestScore = score;
       localStorage.setItem(BEST_KEY, String(bestScore));
@@ -618,7 +645,7 @@
       const e = enemies[i];
       if (e.dead) { enemies.splice(i, 1); continue; }
       if (e.slowTimer > 0) e.slowTimer -= dt;
-      const spd = e.speed * (e.slowTimer > 0 ? 0.52 : 1);
+      const spd = e.speed * (tile / 56) * (e.slowTimer > 0 ? 0.52 : 1);
       const target = pathPoints[e.wp];
       if (!target) {
         lives -= e.kind === 'boss' ? 5 : 1;

@@ -115,9 +115,13 @@
   .up-card span { font-size: 12px; color: rgba(225, 245, 240, 0.8); }
 
   @media (max-width: 560px) {
-    .hud { top: 8px; left: 8px; right: 8px; }
-    .pill { padding: 5px 8px; }
-    .val { font-size: 14px; }
+    .hud { top: 8px; left: 8px; right: 8px; gap: 5px; }
+    .group { gap: 5px; }
+    .pill { padding: 4px 7px; border-radius: 9px; }
+    .lbl { font-size: 8px; }
+    .val { font-size: 13px; }
+    .bar-bg { width: 64px; height: 5px; }
+    .btn { padding: 6px 9px; font-size: 11px; }
     .ctrls { grid-template-columns: 1fr; }
     .boost-fab { width: 68px; height: 68px; bottom: 16px; right: 16px; }
   }
@@ -208,9 +212,26 @@
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const hudRect = document.querySelector('.hud')?.getBoundingClientRect();
-    const top = Math.max(74, Math.ceil((hudRect ? hudRect.bottom : 64) + 10));
+    const hudItems = document.querySelectorAll('.hud .pill, .hud .btn');
+    let hudBottom = 64;
+    hudItems.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > hudBottom) hudBottom = r.bottom;
+    });
+    const top = Math.max(74, Math.ceil(hudBottom + 10));
     arena = { x: 14, y: top, w: W - 28, h: H - top - 14 };
+    if (snake.x > 0) {
+      snake.x = Math.max(arena.x + snake.radius + 8, Math.min(arena.x + arena.w - snake.radius - 8, snake.x));
+      snake.y = Math.max(arena.y + snake.radius + 8, Math.min(arena.y + arena.h - snake.radius - 8, snake.y));
+    }
+    for (const g of gems) {
+      g.x = Math.max(arena.x + 24, Math.min(arena.x + arena.w - 24, g.x));
+      g.y = Math.max(arena.y + 24, Math.min(arena.y + arena.h - 24, g.y));
+    }
+    for (const h of hazards) {
+      h.x = Math.max(arena.x + 30, Math.min(arena.x + arena.w - 30, h.x));
+      h.y = Math.max(arena.y + 30, Math.min(arena.y + arena.h - 30, h.y));
+    }
   }
 
   // Audio
@@ -266,7 +287,8 @@
   let popups = [];
 
   const keys = new Set();
-  let mouseAim = { active: false, x: 0, y: 0 };
+  let inputMode = 'keys'; // keys | mouse | touch
+  let mouseAim = { active: false, x: 0, y: 0, lastX: 0, lastY: 0 };
   let touchStick = { active: false, pointerId: null, sx: 0, sy: 0, cx: 0, cy: 0 };
 
   function spawnParticles(x, y, color, count = 12, spd = 180) {
@@ -323,6 +345,11 @@
     lenEl.textContent = String(snake.targetLen);
     shieldEl.textContent = String(mods.shields);
     boostBar.style.width = `${Math.round(boostEnergy)}%`;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      bestEl.textContent = bestScore.toLocaleString('vi-VN');
+    }
   }
 
   function startGame() {
@@ -334,6 +361,12 @@
     boosting = false;
     invuln = 1.2;
     combo = 0; comboTimer = 0;
+    shake = 0;
+    keys.clear();
+    inputMode = 'keys';
+    mouseAim.active = false;
+    touchStick.active = false;
+    boostBtn.classList.remove('active');
     mods.magnet = 46; mods.shields = 0; mods.turboRegen = 1; mods.scoreMul = 1;
 
     snake.x = arena.x + arena.w / 2;
@@ -365,10 +398,14 @@
 
   function openUpgradeModal() {
     state = 'upgrade';
+    boosting = false;
+    touchStick.active = false;
+    keys.clear();
+    boostBtn.classList.remove('active');
     const pool = [...UPGRADES].sort(() => Math.random() - 0.5).slice(0, 3);
-    upgradeGrid.innerHTML = pool.map(u => `
+    upgradeGrid.innerHTML = pool.map((u, idx) => `
       <button type="button" class="up-card" data-uid="${u.id}">
-        <b>${u.title}</b>
+        <b>${idx + 1}. ${u.title}</b>
         <span>${u.desc}</span>
       </button>
     `).join('');
@@ -429,7 +466,15 @@
 
   // Input listeners (PC Mouse/Keyboard + Mobile Touch Virtual Stick & Boost FAB)
   window.addEventListener('keydown', e => {
+    if (state === 'upgrade' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+      const idx = Number(e.code.replace('Digit', '')) - 1;
+      upgradeGrid.querySelectorAll('.up-card')[idx]?.click();
+      return;
+    }
     keys.add(e.code);
+    if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+      inputMode = 'keys';
+    }
     if (e.code === 'Space') { e.preventDefault(); boosting = true; }
   });
   window.addEventListener('keyup', e => {
@@ -441,15 +486,20 @@
     ensureAudio();
     if (state !== 'playing') return;
     if (e.pointerType === 'mouse') {
-      mouseAim = { active: true, x: e.clientX, y: e.clientY };
+      inputMode = 'mouse';
+      mouseAim = { active: true, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY };
       boosting = true;
     } else {
+      inputMode = 'touch';
       touchStick = { active: true, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY };
     }
   });
   window.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse') {
-      mouseAim = { active: true, x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'mouse' && state === 'playing') {
+      if (Math.hypot(e.clientX - mouseAim.lastX, e.clientY - mouseAim.lastY) > 4) {
+        inputMode = 'mouse';
+        mouseAim = { active: true, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY };
+      }
     } else if (touchStick.active && e.pointerId === touchStick.pointerId) {
       touchStick.cx = e.clientX;
       touchStick.cy = e.clientY;
@@ -513,11 +563,11 @@
 
     if (kx !== 0 || ky !== 0) {
       snake.targetAngle = Math.atan2(ky, kx);
-    } else if (touchStick.active) {
+    } else if (inputMode === 'touch' && touchStick.active) {
       const dx = touchStick.cx - touchStick.sx;
       const dy = touchStick.cy - touchStick.sy;
       if (Math.hypot(dx, dy) > 8) snake.targetAngle = Math.atan2(dy, dx);
-    } else if (mouseAim.active) {
+    } else if (inputMode === 'mouse' && mouseAim.active) {
       const dx = mouseAim.x - snake.x;
       const dy = mouseAim.y - snake.y;
       if (Math.hypot(dx, dy) > 14) snake.targetAngle = Math.atan2(dy, dx);
@@ -538,39 +588,49 @@
     snake.y += Math.sin(snake.angle) * curSpeed * dt;
 
     // Wall boundary check
-    if (
-      snake.x - snake.radius < arena.x ||
-      snake.x + snake.radius > arena.x + arena.w ||
-      snake.y - snake.radius < arena.y ||
-      snake.y + snake.radius > arena.y + arena.h
-    ) {
-      snake.x = Math.max(arena.x + snake.radius + 4, Math.min(arena.x + arena.w - snake.radius - 4, snake.x));
-      snake.y = Math.max(arena.y + snake.radius + 4, Math.min(arena.y + arena.h - snake.radius - 4, snake.y));
-      snake.angle += Math.PI * 0.85;
+    const hitLeft = snake.x - snake.radius < arena.x;
+    const hitRight = snake.x + snake.radius > arena.x + arena.w;
+    const hitTop = snake.y - snake.radius < arena.y;
+    const hitBottom = snake.y + snake.radius > arena.y + arena.h;
+    if (hitLeft || hitRight || hitTop || hitBottom) {
+      snake.x = Math.max(arena.x + snake.radius + 6, Math.min(arena.x + arena.w - snake.radius - 6, snake.x));
+      snake.y = Math.max(arena.y + snake.radius + 6, Math.min(arena.y + arena.h - snake.radius - 6, snake.y));
+      let vx = Math.cos(snake.angle), vy = Math.sin(snake.angle);
+      if (hitLeft || hitRight) vx = -vx;
+      if (hitTop || hitBottom) vy = -vy;
+      snake.angle = Math.atan2(vy, vx);
       snake.targetAngle = snake.angle;
+      mouseAim.active = false;
       dieOrUseShield(snake.x, snake.y);
       if (state !== 'playing') return;
     }
 
-    // Record spine path
+    // Record spine path with exact arc-length interpolation
     pathHistory.unshift({ x: snake.x, y: snake.y });
     const spacing = 10;
-    const maxHist = snake.targetLen * 12;
-    if (pathHistory.length > maxHist) pathHistory.length = maxHist;
-
     snake.segments = [];
     let distAcc = 0;
+    let nextDist = spacing;
     let prev = pathHistory[0];
-    let segIdx = 0;
+    let keepUntil = pathHistory.length;
     for (let i = 1; i < pathHistory.length && snake.segments.length < snake.targetLen; i++) {
       const pt = pathHistory[i];
-      distAcc += Math.hypot(pt.x - prev.x, pt.y - prev.y);
-      if (distAcc >= spacing * (segIdx + 1)) {
-        snake.segments.push(pt);
-        segIdx++;
+      const segLen = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+      if (segLen > 0.0001) {
+        while (distAcc + segLen >= nextDist && snake.segments.length < snake.targetLen) {
+          const frac = (nextDist - distAcc) / segLen;
+          snake.segments.push({
+            x: prev.x + (pt.x - prev.x) * frac,
+            y: prev.y + (pt.y - prev.y) * frac
+          });
+          nextDist += spacing;
+        }
+        distAcc += segLen;
       }
       prev = pt;
+      keepUntil = i + 4;
     }
+    if (pathHistory.length > keepUntil + 8) pathHistory.length = keepUntil + 8;
 
     // Self-collision (skip first 8 segments near head)
     if (invuln <= 0) {
