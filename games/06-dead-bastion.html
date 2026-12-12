@@ -16,14 +16,15 @@
     --text: #edf2f7;
     --muted: #98a6b8;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
+    touch-action: none;
     background: var(--bg);
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: var(--text);
   }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   #gl { z-index: 1; cursor: crosshair; }
   #overlayCanvas { z-index: 2; pointer-events: none; }
 
@@ -92,6 +93,7 @@
     backdrop-filter: blur(10px);
     display: flex; align-items: center; justify-content: center;
     padding: 18px;
+    touch-action: pan-y;
   }
   .modal.hidden { display: none; }
   .cmd-shell {
@@ -159,21 +161,146 @@
   }
 
   .intro-card {
+    position: relative;
     max-width: 550px; width: 94%;
-    background: rgba(15, 20, 28, 0.92); border: 1px solid var(--border);
+    background: rgba(15, 20, 28, 0.94); border: 1px solid var(--border);
     border-radius: 22px; padding: 30px; text-align: center;
     box-shadow: 0 24px 80px rgba(0,0,0,0.85);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .intro-top {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .ui-mode-btn {
+    padding: 5px 10px; border-radius: 99px;
+    background: rgba(87, 215, 255, 0.14);
+    border: 1px solid rgba(87, 215, 255, 0.42);
+    color: var(--cyan); font-size: 10.5px; font-weight: 800; cursor: pointer;
   }
   .intro-card h1 {
-    font-size: 36px; font-weight: 900;
+    font-size: clamp(26px, 5vw, 36px); font-weight: 900;
     background: linear-gradient(135deg, #fff 0%, #ffb246 55%, #ff4d5a 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
     margin-bottom: 8px;
   }
   .ctrl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 22px; }
   .ctrl-cell { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px 6px; }
   .ctrl-k { font-size: 11.5px; font-weight: 800; color: var(--amber); }
   .ctrl-d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Mobile Twin-Stick & Tactile Action Controls */
+  .touch-layer {
+    position: fixed; inset: 0; pointer-events: none; z-index: 12;
+    display: none; touch-action: none;
+  }
+  body.mobile-ui .touch-layer.active { display: block; }
+
+  .stick-zone {
+    position: absolute; bottom: 14px; width: 128px; height: 128px;
+    pointer-events: auto; touch-action: none;
+  }
+  .stick-left { left: 12px; }
+  .stick-right { right: 12px; width: 134px; height: 134px; }
+  .stick-base {
+    position: absolute; inset: 10px; border-radius: 50%;
+    background: rgba(12, 16, 24, 0.46);
+    border: 2px solid rgba(87, 215, 255, 0.36);
+    box-shadow: inset 0 0 18px rgba(87, 215, 255, 0.12);
+  }
+  .stick-right .stick-base {
+    border-color: rgba(255, 178, 70, 0.45);
+    box-shadow: inset 0 0 18px rgba(255, 107, 61, 0.15);
+  }
+  .stick-right.firing .stick-base {
+    border-color: #ff4d5a;
+    background: rgba(255, 77, 90, 0.22);
+    box-shadow: 0 0 24px rgba(255, 77, 90, 0.48);
+  }
+  .stick-knob {
+    position: absolute; left: 50%; top: 50%;
+    width: 48px; height: 48px; margin: -24px 0 0 -24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(120, 232, 255, 0.92), rgba(38, 130, 195, 0.7));
+    border: 2px solid rgba(255,255,255,0.75);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #fff;
+  }
+  .stick-right .stick-knob {
+    width: 54px; height: 54px; margin: -27px 0 0 -27px;
+    background: radial-gradient(circle at 35% 35%, rgba(255, 200, 100, 0.95), rgba(235, 75, 45, 0.8));
+    font-size: 16px;
+  }
+  .stick-hint {
+    position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+    color: rgba(226, 232, 240, 0.62); white-space: nowrap;
+  }
+
+  .t-act {
+    position: absolute; pointer-events: auto; touch-action: none;
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    background: rgba(14, 19, 28, 0.68);
+    color: #fff; font-size: 17px; font-weight: 900;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.48);
+    transition: transform 0.08s, border-color 0.12s, background 0.12s;
+  }
+  .t-act small { font-size: 8.5px; font-weight: 800; letter-spacing: 0.3px; opacity: 0.85; line-height: 1; margin-top: 1px; }
+  .t-act .t-badge {
+    position: absolute; top: -4px; right: -4px;
+    min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;
+    background: #1e293b; border: 1px solid rgba(255,255,255,0.45);
+    font-size: 10px; font-weight: 900; line-height: 16px; text-align: center;
+  }
+  .t-act.pressed { transform: scale(0.91); background: rgba(255, 178, 70, 0.48); border-color: var(--amber); }
+  .t-act.low { opacity: 0.42; }
+  .t-act.urgent { border-color: var(--green); box-shadow: 0 0 18px rgba(70, 227, 143, 0.55); }
+  .t-act.reload-alert { border-color: var(--amber); box-shadow: 0 0 16px rgba(255, 178, 70, 0.55); }
+
+  #tDash { right: 158px; bottom: 16px; border-color: rgba(87, 215, 255, 0.55); }
+  #tGren { right: 152px; bottom: 82px; border-color: rgba(255, 178, 70, 0.55); }
+  #tHeal { right: 92px; bottom: 156px; border-color: rgba(70, 227, 143, 0.55); }
+  #tReload { right: 22px; bottom: 164px; border-color: rgba(203, 213, 225, 0.48); }
+
+  @media (max-width: 760px) {
+    .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; }
+    .row { gap: 5px; }
+    .hud-box { padding: 5px 8px; border-radius: 9px; }
+    .bar-wrap { width: 88px; height: 6px; }
+    .stat-sm { font-size: 9.5px; }
+    .stat-sm b { font-size: 11px; }
+    .obj-box { min-width: 0; flex: 1 1 150px; }
+    .obj-title { font-size: 10.5px; }
+    .obj-sub { font-size: 10.5px; }
+    .res-pill { gap: 7px; font-size: 10.5px; }
+    .btn { padding: 6px 8px; font-size: 11px; border-radius: 8px; }
+    .hud-bottom { gap: 4px; flex-wrap: wrap; }
+    .wep-slot { min-width: 0; flex: 1 1 52px; padding: 4px 5px; border-radius: 8px; }
+    .wep-key { font-size: 8px; white-space: nowrap; }
+    .wep-name { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wep-ammo { font-size: 9px; white-space: nowrap; }
+    .intro-card { padding: 20px 16px; }
+    .ctrl-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 12px 0 16px; }
+    .modal { padding: 8px; }
+    .cmd-shell { height: 94vh; border-radius: 14px; }
+    .cmd-header { padding: 10px 12px; gap: 6px; }
+    .tab { padding: 6px 9px; font-size: 11px; }
+    .cmd-body { padding: 12px; }
+    .map-canvas-box { min-height: 300px; }
+    .zone-node { width: clamp(98px, 31%, 134px); padding: 5px 7px; font-size: 9.5px; }
+    .zone-node div { font-size: 9.5px !important; }
+  }
+  @media (max-height: 480px) {
+    .stick-zone { bottom: 8px; width: 112px; height: 112px; }
+    .stick-right { width: 118px; height: 118px; }
+    .t-act { width: 46px; height: 46px; font-size: 15px; }
+    #tDash { right: 138px; bottom: 10px; }
+    #tGren { right: 132px; bottom: 64px; }
+    #tHeal { right: 82px; bottom: 120px; }
+    #tReload { right: 20px; bottom: 130px; }
+  }
 </style>
 </head>
 <body>
@@ -216,6 +343,26 @@
 
 <div class="hud-bottom" id="wepBar"></div>
 
+<!-- Mobile Twin-Stick & Tactile Action Controls -->
+<div class="touch-layer" id="touchLayer">
+  <div class="stick-zone stick-left" id="moveStickZone">
+    <div class="stick-base"></div>
+    <div class="stick-knob" id="moveStickKnob">✚</div>
+    <span class="stick-hint">Di chuyển</span>
+  </div>
+
+  <div class="stick-zone stick-right" id="aimStickZone">
+    <div class="stick-base"></div>
+    <div class="stick-knob" id="aimStickKnob">🔥</div>
+    <span class="stick-hint">Kéo Ngắm · Giữ Bắn</span>
+  </div>
+
+  <button type="button" class="t-act" id="tDash" aria-label="Lướt né đòn">⚡<small>LƯỚT</small></button>
+  <button type="button" class="t-act" id="tGren" aria-label="Ném lựu đạn">💣<small>BOM</small><span class="t-badge" id="tGrenBadge">3</span></button>
+  <button type="button" class="t-act" id="tHeal" aria-label="Dùng túi cứu thương">💊<small>MÁU</small><span class="t-badge" id="tHealBadge">3</span></button>
+  <button type="button" class="t-act" id="tReload" aria-label="Nạp đạn">🔄<small>NẠP</small></button>
+</div>
+
 <div class="modal hidden" id="cmdModal">
   <div class="cmd-shell">
     <div class="cmd-header">
@@ -237,12 +384,15 @@
 
 <div class="modal" id="introModal">
   <div class="intro-card">
-    <div class="badge amber" id="introTag">3D WEBGL SHADOW-MAPPED SURVIVAL</div>
+    <div class="intro-top">
+      <div class="badge amber" id="introTag">3D WEBGL SHADOW-MAPPED SURVIVAL</div>
+      <button type="button" class="ui-mode-btn" id="uiModeBtn">💻 PC (AUTO)</button>
+    </div>
     <h1 id="introTitle">Dead Bastion 3D</h1>
     <p class="muted" id="introDesc" style="font-size:14px;color:#d6e0ec;">
       Sinh tồn hậu tận thế 3D với bóng đổ thời gian thực, chùm đèn pin, đèn đường, công trình đa tầng, xe cộ & zombie có khớp chuyển động. Chiếm 5 khu vực, xây căn cứ, cử đội chiến đấu và tìm ra nguồn gốc đại dịch.
     </p>
-    <div class="ctrl-grid">
+    <div class="ctrl-grid" id="ctrlGrid">
       <div class="ctrl-cell"><div class="ctrl-k">WASD / Mũi tên</div><div class="ctrl-d">Di chuyển 3D</div></div>
       <div class="ctrl-cell"><div class="ctrl-k">Chuột trái</div><div class="ctrl-d">Ngắm tia & Bắn</div></div>
       <div class="ctrl-cell"><div class="ctrl-k">1 - 4 / Lăn chuột</div><div class="ctrl-d">Đổi vũ khí</div></div>
@@ -288,8 +438,50 @@
   const introTitle = document.getElementById('introTitle');
   const introDesc = document.getElementById('introDesc');
   const startBtn = document.getElementById('startBtn');
+  const uiModeBtn = document.getElementById('uiModeBtn');
+  const ctrlGrid = document.getElementById('ctrlGrid');
+  const touchLayer = document.getElementById('touchLayer');
+  const moveStickZone = document.getElementById('moveStickZone');
+  const moveStickKnob = document.getElementById('moveStickKnob');
+  const aimStickZone = document.getElementById('aimStickZone');
+  const aimStickKnob = document.getElementById('aimStickKnob');
+  const tDash = document.getElementById('tDash');
+  const tGren = document.getElementById('tGren');
+  const tGrenBadge = document.getElementById('tGrenBadge');
+  const tHeal = document.getElementById('tHeal');
+  const tHealBadge = document.getElementById('tHealBadge');
+  const tReload = document.getElementById('tReload');
 
-  let W = 0, H = 0, DPR = 1;
+  let W = 0, H = 0, DPR = 1, mobileTopY = 88;
+  function positionMobileBars() {
+    const hudItems = document.querySelectorAll('.hud-top .hud-box, .hud-top .btn');
+    let hudBottom = 64;
+    hudItems.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > hudBottom) hudBottom = r.bottom;
+    });
+    mobileTopY = Math.max(66, Math.ceil(hudBottom + 6));
+    const isMob = document.body.classList.contains('mobile-ui') || W <= 760;
+    if (!isMob) {
+      wepBar.style.top = 'auto';
+      wepBar.style.bottom = '14px';
+      wepBar.style.left = '14px';
+      wepBar.style.transform = 'none';
+      wepBar.style.maxWidth = 'none';
+    } else if (W < H || W <= 640) {
+      wepBar.style.top = `${mobileTopY}px`;
+      wepBar.style.bottom = 'auto';
+      wepBar.style.left = '8px';
+      wepBar.style.transform = 'none';
+      wepBar.style.maxWidth = `${Math.max(180, W - 122)}px`;
+    } else {
+      wepBar.style.top = 'auto';
+      wepBar.style.bottom = '10px';
+      wepBar.style.left = '50%';
+      wepBar.style.transform = 'translateX(-50%)';
+      wepBar.style.maxWidth = `${Math.max(200, W - 310)}px`;
+    }
+  }
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
@@ -297,6 +489,7 @@
     ovCanvas.width = W * DPR; ovCanvas.height = H * DPR;
     octx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    positionMobileBars();
   }
   window.addEventListener('resize', resize);
   resize();
@@ -1163,6 +1356,8 @@
     mode = 'combat';
     introModal.classList.add('hidden');
     cmdModal.classList.add('hidden');
+    touchLayer.classList.add('active');
+    InputManager.resetTouch();
 
     syncHeroMaxHp();
     hero.hp = hero.maxHp;
@@ -1174,6 +1369,7 @@
     updateCombatHUD();
     initWeaponBar();
     updateWeaponBar();
+    positionMobileBars();
     sfx(260, 520, 0.2, 'triangle', 0.1);
   }
 
@@ -1220,6 +1416,23 @@
     addPopup(hero.x, 2.3, hero.z, 'NẠP ĐẠN...', '#cbd5e1');
     sfx(340, 220, 0.14, 'square', 0.05);
   }
+  function haptic(ms = 12) {
+    if (InputManager.mode === 'MOBILE_UI' && navigator.vibrate) {
+      try { navigator.vibrate(ms); } catch {}
+    }
+  }
+  function findAutoAimTarget() {
+    let best = null;
+    let bestScore = 999;
+    for (const zb of zombies) {
+      const d = dist(hero.x, hero.z, zb.x, zb.z);
+      if (d > 20) continue;
+      const los = hasLineOfSight(hero.x, hero.z, zb.x, zb.z);
+      const score = d + (los ? 0 : 12);
+      if (score < bestScore) { bestScore = score; best = zb; }
+    }
+    return best;
+  }
   function triggerHeal() {
     if (mode !== 'combat' || campaign.medkits <= 0 || hero.hp >= hero.maxHp) return;
     campaign.medkits--;
@@ -1227,19 +1440,27 @@
     addPopup(hero.x, 2.3, hero.z, '+55 HP', '#46e38f');
     addParticles(hero.x, 1.0, hero.z, [0.3, 0.95, 0.55], 12, 6, 0.2);
     sfx(440, 880, 0.2, 'sine', 0.1);
+    haptic(18);
     updateCombatHUD();
   }
   function throwGrenade() {
     if (mode !== 'combat' || campaign.grenades <= 0) return;
     campaign.grenades--;
-    const d = Math.min(17, dist(hero.x, hero.z, mouse.wx, mouse.wz));
-    const a = Math.atan2(mouse.wz - hero.z, mouse.wx - hero.x);
+    let tx = mouse.wx, tz = mouse.wz;
+    if (InputManager.mode === 'MOBILE_UI' && !InputManager.aim.manual) {
+      const auto = findAutoAimTarget();
+      if (auto) { tx = auto.x; tz = auto.z; hero.angle = Math.atan2(tz - hero.z, tx - hero.x); }
+      else { tx = hero.x + Math.cos(hero.angle) * 10; tz = hero.z + Math.sin(hero.angle) * 10; }
+    }
+    const d = Math.min(17, Math.max(4, dist(hero.x, hero.z, tx, tz)));
+    const a = Math.atan2(tz - hero.z, tx - hero.x);
     bullets.push({
       x: hero.x, y: 1.2, z: hero.z,
       vx: Math.cos(a) * (d * 2.1), vy: 5.5, vz: Math.sin(a) * (d * 2.1),
       dmg: 145, life: 0.65, grenade: true, col: [1.0, 0.62, 0.25]
     });
     sfx(300, 180, 0.15, 'triangle', 0.09);
+    haptic(22);
     updateCombatHUD();
   }
   function triggerDash() {
@@ -1247,11 +1468,15 @@
     hero.stamina -= 30; hero.dashTimer = 0.22; hero.invuln = Math.max(hero.invuln, 0.3);
     addParticles(hero.x, 0.8, hero.z, [0.35, 0.85, 1.0], 10, 7, 0.22);
     sfx(520, 880, 0.12, 'sine', 0.08);
+    haptic(14);
   }
   function triggerGameOver() {
     if (mode === 'gameover') return;
     mode = 'gameover';
     mouse.down = false;
+    touchLayer.classList.remove('active');
+    InputManager.resetTouch();
+    haptic(45);
     introTag.textContent = 'NHIỆM VỤ THẤT BẠI';
     introTitle.textContent = 'Bạn Đã Ngã Xuống';
     introDesc.textContent = `Sống sót đến Ngày ${campaign.day}, tiêu diệt ${campaign.killsTotal} zombie và giải phóng ${getCityLiberationPct()}% thành phố.`;
@@ -1344,6 +1569,7 @@
     }
     addParticles(mx, 1.08, mz, [1.0, 0.85, 0.4], 4, 6, 0.12);
     sfx(w.id === 'shotgun' ? 190 : w.id === 'launcher' ? 140 : 420, 75, 0.08, 'sawtooth', 0.06);
+    if (w.id === 'shotgun' || w.id === 'launcher') haptic(15);
     updateWeaponBar();
     if (w.mag === 0) triggerReload();
   }
@@ -1390,6 +1616,8 @@
   function checkVictory() {
     if (ZONES.every(z => z.control >= 100) && campaign.clues >= 5 && !campaign.victory) {
       campaign.victory = true; mode = 'victory'; mouse.down = false;
+      touchLayer.classList.remove('active');
+      InputManager.resetTouch();
       introTag.textContent = 'CHIẾN THẮNG TOÀN DIỆN';
       introTitle.textContent = 'Thành Phố Được Giải Phóng!';
       introDesc.textContent = `Sau ${campaign.day} ngày chiến đấu, bạn đã giải phóng 100% thành phố, cứu ${campaign.rescuedTotal} người dân, tiêu diệt ${campaign.killsTotal} zombie và tìm ra huyết thanh kết thúc đại dịch!`;
@@ -1442,8 +1670,153 @@
     renderCommandBody();
   }
 
+  // Adaptive Input Manager (Twin-Stick Touch MOBILE_UI + PC DESKTOP_UI Live-Switch)
+  const InputManager = {
+    mode: 'DESKTOP_UI',
+    manualOverride: null,
+    move: { active: false, pointerId: null, dx: 0, dz: 0 },
+    aim: { active: false, pointerId: null, dx: 0, dz: 0, manual: false },
+    tapAimTimer: 0,
+    tapPointerId: null,
+
+    detectInitial() {
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const hasTouch = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
+      this.setMode((coarse || hasTouch) ? 'MOBILE_UI' : 'DESKTOP_UI');
+    },
+
+    setMode(next) {
+      this.mode = next;
+      document.body.classList.toggle('mobile-ui', next === 'MOBILE_UI');
+      document.body.classList.toggle('desktop-ui', next === 'DESKTOP_UI');
+      const tag = this.manualOverride ? 'THỦ CÔNG' : 'AUTO';
+      uiModeBtn.textContent = `${next === 'MOBILE_UI' ? '📱 MOBILE' : '💻 PC'} (${tag})`;
+      if (next === 'MOBILE_UI') {
+        ctrlGrid.innerHTML = `
+          <div class="ctrl-cell"><div class="ctrl-k">Cần gạt Trái</div><div class="ctrl-d">Di chuyển 360° &amp; Soi đèn</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Cần gạt Phải 🔥</div><div class="ctrl-d">Giữ Tự Ngắm · Kéo Ngắm Tay</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Chạm màn hình 3D</div><div class="ctrl-d">Ngắm &amp; Bắn ngay vào mục tiêu</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Nút ⚡ · 💣</div><div class="ctrl-d">Lướt né đòn · Ném lựu đạn</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Nút 💊 · 🔄</div><div class="ctrl-d">Hồi máu · Nạp đạn nhanh</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Thanh súng &amp; 🗺️</div><div class="ctrl-d">Chạm đổi súng · Bản đồ chỉ huy</div></div>
+        `;
+      } else {
+        ctrlGrid.innerHTML = `
+          <div class="ctrl-cell"><div class="ctrl-k">WASD / Mũi tên</div><div class="ctrl-d">Di chuyển 3D</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Chuột trái</div><div class="ctrl-d">Ngắm tia &amp; Bắn</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">1 - 4 / Lăn chuột</div><div class="ctrl-d">Đổi vũ khí</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Space / Shift</div><div class="ctrl-d">Lướt né đòn</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">G / Chuột phải</div><div class="ctrl-d">Ném lựu đạn 3D</div></div>
+          <div class="ctrl-cell"><div class="ctrl-k">Q · R · M</div><div class="ctrl-d">Hồi máu · Nạp · Bản đồ</div></div>
+        `;
+      }
+      positionMobileBars();
+    },
+
+    resetTouch() {
+      this.move.active = false; this.move.pointerId = null; this.move.dx = 0; this.move.dz = 0;
+      this.aim.active = false; this.aim.pointerId = null; this.aim.dx = 0; this.aim.dz = 0; this.aim.manual = false;
+      this.tapAimTimer = 0; this.tapPointerId = null;
+      moveStickKnob.style.transform = 'translate(0px, 0px)';
+      aimStickKnob.style.transform = 'translate(0px, 0px)';
+      aimStickZone.classList.remove('firing');
+      [tDash, tGren, tHeal, tReload].forEach(b => b.classList.remove('pressed'));
+    },
+
+    init() {
+      this.detectInitial();
+      uiModeBtn.addEventListener('click', () => {
+        ensureAudio();
+        const next = this.mode === 'MOBILE_UI' ? 'DESKTOP_UI' : 'MOBILE_UI';
+        this.manualOverride = next;
+        this.setMode(next);
+      });
+
+      const updateStick = (zone, knob, stateObj, clientX, clientY, isAim) => {
+        const rect = zone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.36;
+        let dx = clientX - cx, dz = clientY - cy;
+        const d = Math.hypot(dx, dz);
+        if (d > maxR) { dx = (dx / d) * maxR; dz = (dz / d) * maxR; }
+        stateObj.dx = dx / maxR;
+        stateObj.dz = dz / maxR;
+        if (isAim) stateObj.manual = Math.hypot(stateObj.dx, stateObj.dz) > 0.24;
+        knob.style.transform = `translate(${dx.toFixed(1)}px, ${dz.toFixed(1)}px)`;
+      };
+
+      moveStickZone.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation(); ensureAudio();
+        if (!this.manualOverride && this.mode !== 'MOBILE_UI') this.setMode('MOBILE_UI');
+        this.move.active = true; this.move.pointerId = e.pointerId;
+        updateStick(moveStickZone, moveStickKnob, this.move, e.clientX, e.clientY, false);
+      });
+
+      aimStickZone.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation(); ensureAudio();
+        if (!this.manualOverride && this.mode !== 'MOBILE_UI') this.setMode('MOBILE_UI');
+        this.aim.active = true; this.aim.pointerId = e.pointerId;
+        aimStickZone.classList.add('firing');
+        updateStick(aimStickZone, aimStickKnob, this.aim, e.clientX, e.clientY, true);
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (this.move.active && e.pointerId === this.move.pointerId) {
+          updateStick(moveStickZone, moveStickKnob, this.move, e.clientX, e.clientY, false);
+        } else if (this.aim.active && e.pointerId === this.aim.pointerId) {
+          updateStick(aimStickZone, aimStickKnob, this.aim, e.clientX, e.clientY, true);
+        } else if (e.pointerType === 'touch' && this.tapPointerId === e.pointerId) {
+          mouse.sx = e.clientX; mouse.sy = e.clientY;
+          this.tapAimTimer = 0.28;
+        } else if (e.pointerType !== 'touch') {
+          mouse.sx = e.clientX; mouse.sy = e.clientY;
+        }
+      });
+
+      const releasePointer = e => {
+        if (e.pointerType !== 'touch') mouse.down = false;
+        if (this.move.active && e.pointerId === this.move.pointerId) {
+          this.move.active = false; this.move.pointerId = null; this.move.dx = 0; this.move.dz = 0;
+          moveStickKnob.style.transform = 'translate(0px, 0px)';
+        }
+        if (this.aim.active && e.pointerId === this.aim.pointerId) {
+          this.aim.active = false; this.aim.pointerId = null; this.aim.dx = 0; this.aim.dz = 0; this.aim.manual = false;
+          aimStickKnob.style.transform = 'translate(0px, 0px)';
+          aimStickZone.classList.remove('firing');
+        }
+        if (this.tapPointerId === e.pointerId) {
+          this.tapPointerId = null;
+        }
+      };
+      window.addEventListener('pointerup', releasePointer);
+      window.addEventListener('pointercancel', releasePointer);
+
+      const bindTouchBtn = (el, fn) => {
+        el.addEventListener('pointerdown', e => {
+          e.preventDefault(); e.stopPropagation(); ensureAudio();
+          el.classList.add('pressed');
+          fn();
+        });
+        const unpress = () => el.classList.remove('pressed');
+        el.addEventListener('pointerup', unpress);
+        el.addEventListener('pointercancel', unpress);
+        el.addEventListener('pointerleave', unpress);
+      };
+      bindTouchBtn(tDash, triggerDash);
+      bindTouchBtn(tGren, throwGrenade);
+      bindTouchBtn(tHeal, triggerHeal);
+      bindTouchBtn(tReload, triggerReload);
+    }
+  };
+  InputManager.init();
+
   // Input on window so moving across HUD never stalls cursor aim
   window.addEventListener('keydown', e => {
+    ensureAudio();
+    if (!InputManager.manualOverride && InputManager.mode !== 'DESKTOP_UI') {
+      InputManager.setMode('DESKTOP_UI');
+    }
     keys[e.code] = true;
     if (e.code === 'KeyM' && (mode === 'combat' || mode === 'command')) toggleCommandCenter();
     if (mode !== 'combat') return;
@@ -1457,15 +1830,25 @@
     if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); triggerDash(); }
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
-  window.addEventListener('pointermove', e => { mouse.sx = e.clientX; mouse.sy = e.clientY; });
+  window.addEventListener('blur', () => {
+    for (const k of Object.keys(keys)) keys[k] = false;
+    mouse.down = false;
+    InputManager.resetTouch();
+  });
   glCanvas.addEventListener('pointerdown', e => {
     ensureAudio();
     mouse.sx = e.clientX; mouse.sy = e.clientY;
+    if (e.pointerType === 'touch') {
+      if (!InputManager.manualOverride && InputManager.mode !== 'MOBILE_UI') InputManager.setMode('MOBILE_UI');
+      if (mode !== 'combat') return;
+      InputManager.tapPointerId = e.pointerId;
+      InputManager.tapAimTimer = 0.35;
+      return;
+    }
     if (mode !== 'combat') return;
     if (e.button === 2) { throwGrenade(); return; }
     mouse.down = true;
   });
-  window.addEventListener('pointerup', () => mouse.down = false);
   glCanvas.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('wheel', e => {
     if (mode !== 'combat') return;
@@ -1476,10 +1859,11 @@
 
   function toggleCommandCenter() {
     mouse.down = false;
+    InputManager.resetTouch();
     if (mode === 'combat') {
-      mode = 'command'; cmdModal.classList.remove('hidden'); renderCommandBody();
+      mode = 'command'; cmdModal.classList.remove('hidden'); touchLayer.classList.remove('active'); renderCommandBody();
     } else if (mode === 'command') {
-      mode = 'combat'; cmdModal.classList.add('hidden'); updateWeaponBar();
+      mode = 'combat'; cmdModal.classList.add('hidden'); touchLayer.classList.add('active'); updateWeaponBar(); positionMobileBars();
     }
   }
   openCmdBtn.addEventListener('click', toggleCommandCenter);
@@ -1507,6 +1891,16 @@
     rFood.textContent = campaign.food; rMat.textContent = campaign.materials;
     rMed.textContent = campaign.medkits; rGren.textContent = campaign.grenades;
     rClue.textContent = `${campaign.clues}/5`;
+
+    // Sync mobile touch badges & visual states
+    tGrenBadge.textContent = String(campaign.grenades);
+    tHealBadge.textContent = String(campaign.medkits);
+    tGren.classList.toggle('low', campaign.grenades <= 0);
+    tHeal.classList.toggle('low', campaign.medkits <= 0 || hero.hp >= hero.maxHp);
+    tHeal.classList.toggle('urgent', campaign.medkits > 0 && hero.hp < hero.maxHp * 0.65);
+    tDash.classList.toggle('low', hero.stamina < 30);
+    const curW = WEAPONS[hero.wepIdx];
+    tReload.classList.toggle('reload-alert', curW && curW.mag <= Math.ceil(curW.maxMag * 0.25));
 
     zoneTitle.textContent = curZone.name + (missionType === 'defend' ? ' (PHÒNG THỦ)' : '');
     if (missionDone) {
@@ -1657,21 +2051,20 @@
 
     if (mode !== 'combat') return;
 
-    const invVP = mat4Invert(lastVP);
-    if (invVP) {
-      const ndcX = (mouse.sx / W) * 2 - 1, ndcY = 1 - (mouse.sy / H) * 2;
-      const p0 = unproject(ndcX, ndcY, -1, invVP), p1 = unproject(ndcX, ndcY, 1, invVP);
-      const dy = p1[1] - p0[1];
-      if (Math.abs(dy) > 0.0001) {
-        const t = (1.0 - p0[1]) / dy;
-        mouse.wx = p0[0] + (p1[0] - p0[0]) * t;
-        mouse.wz = p0[2] + (p1[2] - p0[2]) * t;
-      }
-    }
+    if (InputManager.tapAimTimer > 0) InputManager.tapAimTimer = Math.max(0, InputManager.tapAimTimer - dt);
 
     let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
     if (ix !== 0 && iz !== 0) { ix *= 0.7071; iz *= 0.7071; }
+
+    if (InputManager.move.active) {
+      const md = Math.hypot(InputManager.move.dx, InputManager.move.dz);
+      if (md > 0.14) {
+        ix = InputManager.move.dx;
+        iz = InputManager.move.dz;
+      }
+    }
+
     const spd = hero.dashTimer > 0 ? 18.0 : 7.2;
     if (hero.dashTimer > 0) {
       hero.dashTimer -= dt;
@@ -1687,7 +2080,62 @@
     resolveObstacles(hero, 0.75);
     const hDx = hero.x - hPrevX, hDz = hero.z - hPrevZ;
     const hMoved = Math.hypot(hDx, hDz);
-    hero.angle = Math.atan2(mouse.wz - hero.z, mouse.wx - hero.x);
+
+    // Aiming & Firing: DESKTOP mouse unproject vs MOBILE Twin-Stick + Smart Auto-Aim
+    let wantFire = mouse.down;
+    if (InputManager.mode === 'MOBILE_UI') {
+      if (InputManager.aim.active && InputManager.aim.manual) {
+        const aimAng = Math.atan2(InputManager.aim.dz, InputManager.aim.dx);
+        hero.angle = lerpAngle(hero.angle, aimAng, dt * 18);
+        mouse.wx = hero.x + Math.cos(hero.angle) * 9;
+        mouse.wz = hero.z + Math.sin(hero.angle) * 9;
+        wantFire = true;
+      } else if (InputManager.tapPointerId !== null || InputManager.tapAimTimer > 0) {
+        const invVP = mat4Invert(lastVP);
+        if (invVP) {
+          const ndcX = (mouse.sx / W) * 2 - 1, ndcY = 1 - (mouse.sy / H) * 2;
+          const p0 = unproject(ndcX, ndcY, -1, invVP), p1 = unproject(ndcX, ndcY, 1, invVP);
+          const dy = p1[1] - p0[1];
+          if (Math.abs(dy) > 0.0001) {
+            const t = (1.0 - p0[1]) / dy;
+            mouse.wx = p0[0] + (p1[0] - p0[0]) * t;
+            mouse.wz = p0[2] + (p1[2] - p0[2]) * t;
+          }
+        }
+        hero.angle = Math.atan2(mouse.wz - hero.z, mouse.wx - hero.x);
+        wantFire = true;
+      } else if (InputManager.aim.active) {
+        const auto = findAutoAimTarget();
+        if (auto) {
+          const targetAng = Math.atan2(auto.z - hero.z, auto.x - hero.x);
+          hero.angle = lerpAngle(hero.angle, targetAng, dt * 18);
+          mouse.wx = auto.x; mouse.wz = auto.z;
+        } else {
+          mouse.wx = hero.x + Math.cos(hero.angle) * 9;
+          mouse.wz = hero.z + Math.sin(hero.angle) * 9;
+        }
+        wantFire = true;
+      } else if (hMoved > 0.002) {
+        const moveAng = Math.atan2(hDz, hDx);
+        hero.angle = lerpAngle(hero.angle, moveAng, dt * 10);
+        mouse.wx = hero.x + Math.cos(hero.angle) * 8;
+        mouse.wz = hero.z + Math.sin(hero.angle) * 8;
+      }
+    } else {
+      const invVP = mat4Invert(lastVP);
+      if (invVP) {
+        const ndcX = (mouse.sx / W) * 2 - 1, ndcY = 1 - (mouse.sy / H) * 2;
+        const p0 = unproject(ndcX, ndcY, -1, invVP), p1 = unproject(ndcX, ndcY, 1, invVP);
+        const dy = p1[1] - p0[1];
+        if (Math.abs(dy) > 0.0001) {
+          const t = (1.0 - p0[1]) / dy;
+          mouse.wx = p0[0] + (p1[0] - p0[0]) * t;
+          mouse.wz = p0[2] + (p1[2] - p0[2]) * t;
+        }
+      }
+      hero.angle = Math.atan2(mouse.wz - hero.z, mouse.wx - hero.x);
+    }
+
     if (hMoved > 0.002) {
       const fwdDot = (hDx * Math.cos(hero.angle) + hDz * Math.sin(hero.angle)) >= 0 ? 1 : -1;
       hero.walkPhase += fwdDot * (hMoved / 1.85) * Math.PI * 2;
@@ -1711,7 +2159,7 @@
       }
     }
     if (hero.fireCd > 0) hero.fireCd -= dt;
-    if (mouse.down && hero.fireCd <= 0) fireHeroWeapon();
+    if (wantFire && hero.fireCd <= 0) fireHeroWeapon();
 
     for (const cp of checkpoints) {
       if (cp.captured) continue;
@@ -1894,6 +2342,7 @@
         zb.atkCd = 0.85;
         hero.hp = Math.max(0, hero.hp - zb.dmg);
         hero.invuln = 0.45; shake = 0.55;
+        haptic(28);
         addParticles(hero.x, 1.1, hero.z, [1.0, 0.25, 0.3], 10, 7, 0.2);
         sfx(150, 60, 0.18, 'sawtooth', 0.12);
         if (hero.hp <= 0) triggerGameOver();
@@ -2212,7 +2661,8 @@
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    const eyeX = targetX, eyeY = 18.5, eyeZ = targetZ + 14.5;
+    const zoomOut = W < H ? Math.min(1.52, Math.sqrt(H / W)) : 1;
+    const eyeX = targetX, eyeY = 18.5 * zoomOut, eyeZ = targetZ + 14.5 * zoomOut;
     const proj = mat4Perspective(45 * Math.PI / 180, W / H, 0.5, 160);
     const view = mat4LookAt(eyeX, eyeY, eyeZ, targetX, 0.6, targetZ);
     const vp = mat4Mul(proj, view);
@@ -2302,7 +2752,37 @@
     octx.globalAlpha = 1;
 
     if (mode === 'combat') {
-      const mw = 170, mh = 119, mx = W - mw - 14, my = H - mh - 14;
+      // Mobile targeting indicator (Auto-Aim Lock or Manual Twin-Stick Reticle)
+      if (InputManager.mode === 'MOBILE_UI') {
+        const auto = (!InputManager.aim.manual && InputManager.tapAimTimer <= 0) ? findAutoAimTarget() : null;
+        if (auto) {
+          const sp = projectToScreen(auto.x, 1.15 * auto.sc, auto.z, vp);
+          if (sp) {
+            octx.save();
+            octx.strokeStyle = InputManager.aim.active ? '#ff4d5a' : 'rgba(255, 178, 70, 0.72)';
+            octx.lineWidth = 2;
+            octx.translate(sp.x, sp.y);
+            octx.rotate(time * 2.5);
+            octx.strokeRect(-12, -12, 24, 24);
+            octx.restore();
+          }
+        } else if (InputManager.aim.manual) {
+          const sp = projectToScreen(hero.x + Math.cos(hero.angle) * 7.5, 1.0, hero.z + Math.sin(hero.angle) * 7.5, vp);
+          if (sp) {
+            octx.save();
+            octx.strokeStyle = '#57d7ff';
+            octx.lineWidth = 2;
+            octx.beginPath(); octx.arc(sp.x, sp.y, 9, 0, Math.PI * 2); octx.stroke();
+            octx.restore();
+          }
+        }
+      }
+
+      const compactMap = InputManager.mode === 'MOBILE_UI' || W <= 760;
+      const mw = compactMap ? 104 : 170;
+      const mh = compactMap ? 72 : 119;
+      const mx = compactMap ? W - mw - 8 : W - mw - 14;
+      const my = compactMap ? (W < H || W <= 640 ? mobileTopY : 60) : H - mh - 14;
       octx.fillStyle = 'rgba(10, 14, 20, 0.84)'; octx.strokeStyle = 'rgba(255, 178, 70, 0.44)'; octx.lineWidth = 1.5;
       octx.fillRect(mx, my, mw, mh); octx.strokeRect(mx, my, mw, mh);
       const sxm = mw / WORLD_W, szm = mh / WORLD_D;
