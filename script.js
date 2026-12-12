@@ -115,10 +115,10 @@
         '1. Gmail Scan — Web quét mã độc trong email',
         '2. AI House Price Predictor — Random Forest ML',
         '3. VPN Lab Series — VPN, Proxy & Firewall Labs',
-        '4. Arcade Collection — <a href="games/index.html">11 Game HTML5/WebGL</a>'
+        '4. Arcade Collection — <a href="games/index.html">12 Game HTML5/WebGL</a>'
       ].join('\n'),
     games: () =>
-      '11 Game đa nền tảng: Luminal Drift, Aether Bastion, Solaris Odyssey, Chrono Alchemist, Koi & Lanterns, Dead Bastion 3D, Cyber Breaker DX, Obsidian Spire, Orbit Slingshot, Starlight Beat, Prism Serpent → <a href="games/index.html">Mở Game Hub</a>',
+      '12 Game đa nền tảng: Luminal Drift, Aether Bastion, Solaris Odyssey, Chrono Alchemist, Koi & Lanterns, Dead Bastion 3D, Cyber Breaker DX, Obsidian Spire, Orbit Slingshot, Starlight Beat, Prism Serpent, Iron Slug: Outpost → <a href="games/index.html">Mở Game Hub</a>',
     github: () =>
       'GitHub Profile → <a href="https://github.com/nguyenthaiphuc" target="_blank" rel="noopener noreferrer">github.com/nguyenthaiphuc</a>',
     help: () =>
@@ -282,6 +282,14 @@
       sub: 'Rắn săn ngọc Roguelite 360°',
       style: 'Roguelite Arena',
       bestKey: 'prism_serpent_best_v1',
+      label: 'Kỷ lục'
+    },
+    {
+      file: 'games/12-iron-slug-outpost.html',
+      title: 'Iron Slug: Outpost',
+      sub: '2D Run & Gun Chibi kiểu Metal Slug',
+      style: 'Run & Gun',
+      bestKey: 'iron_slug_outpost_best_v1',
       label: 'Kỷ lục'
     }
   ];

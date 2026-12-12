@@ -1,6 +1,6 @@
-# Arcade Collection — Bộ Sưu Tập 11 Game HTML
+# Arcade Collection — Bộ Sưu Tập 12 Game HTML
 
-Bộ sưu tập gồm **11 tựa game HTML5 Canvas & WebGL** độc lập, không phụ thuộc thư viện ngoài, chơi mượt trên cả PC lẫn điện thoại cảm ứng. Mỗi trò chơi nằm gọn trong một file `.html` duy nhất, tích hợp đồ họa riêng biệt, âm thanh tổng hợp bằng Web Audio API và lưu kỷ lục cục bộ qua `localStorage`.
+Bộ sưu tập gồm **12 tựa game HTML5 Canvas & WebGL** độc lập, không phụ thuộc thư viện ngoài, chơi mượt trên cả PC lẫn điện thoại cảm ứng. Mỗi trò chơi nằm gọn trong một file `.html` duy nhất, tích hợp đồ họa riêng biệt, âm thanh tổng hợp bằng Web Audio API và lưu kỷ lục cục bộ qua `localStorage`.
 
 Mở [`index.html`](index.html) để truy cập Hub chọn game với ảnh xem trước chuyển động theo thời gian thực.
 
@@ -19,6 +19,7 @@ Mở [`index.html`](index.html) để truy cập Hub chọn game với ảnh xem
 | 9 | **Orbit Slingshot** | [`09-orbit-slingshot.html`](09-orbit-slingshot.html) | Astrophysics Gravity Puzzle | Kéo thả phóng phi thuyền qua trường hấp dẫn hành tinh, hành tinh phản lực tím, tường phản xạ & hố giun. **Kéo & Thả** để ngắm quỹ đạo thực tế · **`R`**: đặt lại tàu. |
 | 10 | **Starlight Beat** | [`10-starlight-rhythm.html`](10-starlight-rhythm.html) | Synthwave 4-Lane Rhythm | Chơi nhịp điệu theo nhạc nền Synthwave tự tổng hợp chuẩn BPM với 3 mức độ. **PC**: **`D` `F` `J` `K`** (hoặc mũi tên) · **Mobile**: Chạm đa điểm 4 làn bên dưới. |
 | 11 | **Prism Serpent** | [`11-verdant-snake-3d.html`](11-verdant-snake-3d.html) | Fluid Arena Roguelite Snake | Linh xà 360° thu thập ngọc, săn sao vàng & chọn thẻ nâng cấp tiến hóa. **PC**: Chuột / `WASD` + `Space`/Click để Boost · **Mobile**: Joystick ảo tự nổi + Nút **⚡ BOOST**. |
+| 12 | **Iron Slug: Outpost** | [`12-iron-slug-outpost.html`](12-iron-slug-outpost.html) | 2D Chibi Run & Gun | Đột kích tiền đồn kiểu Metal Slug với hệ thống nhận diện tự động `MOBILE_UI` / `DESKTOP_UI` (Hybrid Live-Switch), giải cứu POW nhận `[H]`/`[R]`/`[S]`, ném lựu đạn & đấu Boss Xe Tăng. **PC**: `WASD`/Mũi tên, `Z`/`J`/Chuột trái bắn, `X`/`Space` nhảy, `C`/`K`/Chuột phải bom · **Mobile**: Joystick + 3 nút cảm ứng đa chạm. |
 
 ## Cách chơi trên máy
 

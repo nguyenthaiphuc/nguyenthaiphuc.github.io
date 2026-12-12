@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Arcade Collection — 11 Game HTML Đa Nền Tảng</title>
+<title>Arcade Collection — 12 Game HTML Đa Nền Tảng</title>
 <style>
   :root {
     --bg: #070913;
@@ -130,9 +130,9 @@
   </div>
   <header>
     <div class="pill">HTML5 Canvas & WebGL Showcase</div>
-    <h1>Bộ Sưu Tập 11 Game HTML</h1>
+    <h1>Bộ Sưu Tập 12 Game HTML</h1>
     <p class="lead">
-      11 tựa game độc lập không cần thư viện ngoài, chơi mượt trên cả PC lẫn điện thoại cảm ứng: Cực quang, Lưới vector, WebGL 3D, Giả kim, Thủy mặc, Sinh tồn 3D, Phá gạch Plasma, Thủ thành, Quỹ đạo hấp dẫn, Nhịp điệu 4 làn và Rắn Roguelite.
+      12 tựa game độc lập không cần thư viện ngoài, chơi mượt trên cả PC lẫn điện thoại cảm ứng: Cực quang, Lưới vector, WebGL 3D, Giả kim, Thủy mặc, Sinh tồn 3D, Phá gạch Plasma, Thủ thành, Quỹ đạo hấp dẫn, Nhịp điệu 4 làn, Rắn Roguelite và Run-and-Gun Iron Slug.
     </p>
   </header>
 
@@ -267,6 +267,17 @@
       desc: 'Lái linh xà 360° bằng chuột/phím hoặc joystick ảo tự nổi trên điện thoại, kích hoạt Boost, săn sao vàng và chọn thẻ nâng cấp tiến hóa.',
       tags: ['Thẻ nâng cấp Roguelite', 'Joystick ảo / Chuột', 'Boost & Khiên pha lê'],
       grad: 'linear-gradient(135deg, #34d399, #38bdf8)'
+    },
+    {
+      id: 'ironslug',
+      file: '12-iron-slug-outpost.html',
+      title: 'Iron Slug: Outpost',
+      sub: '2D Run & Gun Chibi Chiến Trường',
+      style: 'Adaptive Arcade Shooter',
+      bestKey: 'iron_slug_outpost_best_v1',
+      desc: 'Lấy cảm hứng từ Metal Slug: giải cứu tù binh nhận súng [H] [R] [S], kích nổ thùng xăng, hạ Lính Khiên & Boss Xe Tăng. Tự động thích ứng PC / Mobile cảm ứng đa chạm!',
+      tags: ['Hybrid Live-Switch', '3 Vũ khí + Dao + Lựu đạn', 'Boss Xe Tăng'],
+      grad: 'linear-gradient(135deg, #ffcf56, #ff6b2b)'
     }
   ];
 
@@ -523,6 +534,28 @@
         ctx.beginPath(); ctx.arc(x, y, 10 - i * 0.4, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = '#fcd34d'; ctx.beginPath(); ctx.arc(w * 0.78, h * 0.32, 7, 0, Math.PI * 2); ctx.fill();
+    } else if (id === 'ironslug') {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#19132e'); sky.addColorStop(0.65, '#7a2f43'); sky.addColorStop(1, '#2d201d');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#3c2e28'; ctx.fillRect(0, h * 0.74, w, h * 0.26);
+      // Chibi Soldier silhouette
+      const px = w * 0.24, py = h * 0.74;
+      ctx.fillStyle = '#4c7c59'; ctx.fillRect(px - 8, py - 24, 16, 16);
+      ctx.fillStyle = '#ffcdb2'; ctx.beginPath(); ctx.arc(px, py - 30, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3b5d47'; ctx.beginPath(); ctx.arc(px, py - 32, 10, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#ff384c'; ctx.fillRect(px - 10, py - 32, 20, 3);
+      // Bullets flying toward Tank
+      for (let i = 0; i < 4; i++) {
+        const bx = px + 20 + ((t * 220 + i * 42) % (w * 0.44));
+        ctx.fillStyle = '#ffcf56'; ctx.beginPath(); ctx.arc(bx, py - 18 + Math.sin(i + t * 8) * 3, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      // Mini Tank Boss
+      const tx = w * 0.78;
+      ctx.fillStyle = '#3a424e'; ctx.fillRect(tx - 38, py - 32, 76, 22);
+      ctx.fillStyle = '#1c2026'; ctx.fillRect(tx - 42, py - 14, 84, 14);
+      ctx.fillStyle = '#525e6e'; ctx.fillRect(tx - 20, py - 48, 40, 18);
+      ctx.fillStyle = '#1e242d'; ctx.fillRect(tx - 52, py - 42, 34, 7);
     }
   }
 
