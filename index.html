@@ -1,67 +1,500 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Phuc Nguyen | Portfolio</title>
+  <meta name="description" content="Portfolio của Phuc Nguyen — Sinh viên CNTT định hướng An ninh mạng, nghiên cứu AI và phát triển Web &amp; WebGL.">
+  <meta name="theme-color" content="#070b14">
+  <title>Phuc Nguyen | Cybersecurity · AI · Web Developer</title>
+  <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Phuc Nguyen</h1>
-    <p>Cybersecurity | AI | Web Developer</p>
-    <nav>
-      <a href="#about">Giới thiệu</a>
-      <a href="#projects">Dự án</a>
-      <a href="games/index.html">Games</a>
-      <a href="#contact">Liên hệ</a>
-    </nav>
-  </header>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
-  <section id="about">
-    <h2>Giới thiệu</h2>
-    <p>
-      Xin chào! Mình là <strong>Phuc Nguyen</strong>, sinh viên ngành CNTT, hướng tới chuyên gia <strong>an ninh mạng</strong>.<br>
-      Mình thích nghiên cứu AI, web và hệ thống mạng. Trang này là nơi mình chia sẻ dự án và hành trình học tập.
-    </p>
-  </section>
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="Trang chủ Phuc Nguyen">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path d="M9.5 12.5L11.5 14.5L15.5 10"/>
+          </svg>
+        </span>
+        <span class="brand-text">Phuc Nguyen</span>
+        <span class="brand-tag">~/sec-dev</span>
+      </a>
 
-  <section id="projects">
-    <h2>Dự án nổi bật</h2>
-    <div class="project-grid">
-      <div class="card">
-        <h3>Gmail Scan</h3>
-        <p>Web quét mã độc trong email, demo tại <a href="https://www.youtube.com/watch?v=o0btqyGWIQw" target="_blank">đây</a>.</p>
-      </div>
-      <div class="card">
-        <h3>AI House Price Predictor</h3>
-        <p>Mô hình Machine Learning dự đoán giá nhà sử dụng Random Forest.</p>
-      </div>
-      <div class="card">
-        <h3>VPN Lab Series</h3>
-        <p>Chuỗi bài lab cấu hình VPN, Proxy và Firewall trên Windows & Ubuntu.</p>
-      </div>
-      <div class="card">
-        <h3>Arcade Collection (6 Game HTML)</h3>
-        <p>Bộ sưu tập 6 tựa game HTML5 Canvas &amp; WebGL không thư viện ngoài, chơi ngay tại <a href="games/index.html">đây</a>.</p>
+      <nav class="nav-links" id="navLinks" aria-label="Điều hướng chính">
+        <a href="#about">Giới thiệu</a>
+        <a href="#skills">Kỹ năng</a>
+        <a href="#projects">Dự án</a>
+        <a href="#arcade">Arcade</a>
+        <a href="#contact">Liên hệ</a>
+        <a href="games/index.html" class="nav-pill">
+          <span class="dot" aria-hidden="true"></span>
+          6 Game HTML
+        </a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Chuyển giao diện sáng/tối" title="Đổi giao diện Sáng / Tối">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Mở menu" aria-expanded="false" aria-controls="navLinks">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+          </svg>
+        </button>
       </div>
     </div>
-  </section>
+  </header>
 
-  <section id="contact">
-    <h2>Liên hệ</h2>
-    <form id="contactForm">
-      <input type="text" placeholder="Tên của bạn" required>
-      <input type="email" placeholder="Email" required>
-      <textarea placeholder="Nội dung..." required></textarea>
-      <button type="submit">Gửi</button>
-    </form>
-    <p id="status"></p>
-  </section>
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="status-badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Cybersecurity · AI · Web Developer</span>
+          </div>
 
-  <footer>
-    <p>© 2025 Phuc Nguyen | Made with GitHub Pages</p>
+          <h1 class="hero-title">
+            Xin chào, mình là <span class="gradient-text">Phuc Nguyen</span>
+          </h1>
+
+          <p class="hero-role">
+            Định hướng <span class="typed-role" id="typedRole">An ninh mạng</span><span class="caret" aria-hidden="true">|</span>
+          </p>
+
+          <p class="hero-desc">
+            Sinh viên ngành Công nghệ Thông tin, đam mê <strong>an ninh mạng</strong>, nghiên cứu <strong>trí tuệ nhân tạo (AI)</strong>, hệ thống mạng và phát triển web tương tác với HTML5 Canvas &amp; WebGL.
+          </p>
+
+          <div class="hero-cta">
+            <a href="#projects" class="btn btn-primary">
+              <span>Khám phá Dự án</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7"/>
+              </svg>
+            </a>
+            <a href="games/index.html" class="btn btn-accent">
+              <span>Chơi 6 Game HTML</span>
+            </a>
+            <a href="https://github.com/nguyenthaiphuc" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.78 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+              </svg>
+              <span>GitHub</span>
+            </a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric">
+              <span class="metric-val">3</span>
+              <span class="metric-lbl">Lĩnh vực trọng tâm</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val">4+</span>
+              <span class="metric-lbl">Dự án tiêu biểu</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val">6</span>
+              <span class="metric-lbl">Game Canvas &amp; WebGL</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Terminal Widget -->
+        <div class="hero-visual">
+          <div class="terminal-card" aria-label="Terminal tương tác thông tin cá nhân">
+            <div class="terminal-header">
+              <div class="term-dots" aria-hidden="true">
+                <span class="dot-red"></span>
+                <span class="dot-yellow"></span>
+                <span class="dot-green"></span>
+              </div>
+              <span class="term-title">phuc@portfolio: ~</span>
+              <button type="button" class="term-clear" id="termReset" title="Đặt lại terminal">Reset</button>
+            </div>
+            <div class="terminal-body" id="terminalOutput" aria-live="polite"></div>
+            <div class="term-quick-cmds" aria-label="Lệnh gợi ý">
+              <button type="button" class="cmd-chip" data-cmd="whoami">whoami</button>
+              <button type="button" class="cmd-chip" data-cmd="skills">skills</button>
+              <button type="button" class="cmd-chip" data-cmd="projects">projects</button>
+              <button type="button" class="cmd-chip" data-cmd="games">games</button>
+              <button type="button" class="cmd-chip" data-cmd="help">help</button>
+            </div>
+            <form class="terminal-input-row" id="terminalForm">
+              <label for="terminalInput" class="prompt">$&gt;</label>
+              <input type="text" id="terminalInput" autocomplete="off" spellcheck="false" placeholder="Nhập lệnh (vd: help, projects, games)..." aria-label="Nhập lệnh terminal">
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About & Focus Pillars -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">01 · Giới thiệu</span>
+          <h2>Hành trình &amp; Định hướng</h2>
+          <p class="section-sub">Kết hợp tư duy bảo mật hệ thống, phân tích dữ liệu AI và kỹ năng xây dựng sản phẩm web trực quan.</p>
+        </div>
+
+        <div class="bento-about">
+          <article class="glass-card about-bio reveal">
+            <h3>Về bản thân</h3>
+            <p>
+              Mình là <strong>Phuc Nguyen</strong>, sinh viên ngành Công nghệ Thông tin đang từng bước xây dựng nền tảng để trở thành chuyên gia <strong>An ninh mạng (Cybersecurity)</strong>.
+            </p>
+            <p>
+              Song song với việc thực hành cấu hình hạ tầng mạng, phân tích mối đe dọa trên email và hệ thống, mình còn nghiên cứu <strong>Machine Learning</strong> cũng như tự xây dựng các ứng dụng web và game đồ họa thuần HTML5/WebGL để trau dồi tư duy kỹ thuật toàn diện.
+            </p>
+            <div class="about-highlights">
+              <span>🛡️ Bảo mật &amp; Mạng</span>
+              <span>🤖 Ứng dụng AI / ML</span>
+              <span>🎮 WebGL &amp; Canvas 2D</span>
+            </div>
+          </article>
+
+          <div class="pillars-grid">
+            <article class="glass-card pillar-card reveal">
+              <div class="pillar-icon icon-cyan" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+              </div>
+              <h3>An ninh mạng &amp; Hệ thống</h3>
+              <p>Phân tích mã độc trong email, triển khai lab VPN, Proxy và thiết lập tường lửa trên Windows &amp; Ubuntu.</p>
+            </article>
+
+            <article class="glass-card pillar-card reveal">
+              <div class="pillar-icon icon-violet" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </div>
+              <h3>Trí tuệ nhân tạo (AI / ML)</h3>
+              <p>Ứng dụng học máy như Random Forest vào bài toán dự đoán và hỗ trợ phân loại dữ liệu thực tế.</p>
+            </article>
+
+            <article class="glass-card pillar-card reveal">
+              <div class="pillar-icon icon-amber" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"/>
+                  <polyline points="8 6 2 12 8 18"/>
+                </svg>
+              </div>
+              <h3>Phát triển Web &amp; Đồ họa</h3>
+              <p>Xây dựng giao diện web tối ưu, game 2D/3D dùng thuần Canvas, WebGL Shaders và Web Audio API.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills Matrix -->
+    <section id="skills" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">02 · Kỹ năng</span>
+          <h2>Công nghệ &amp; Nền tảng</h2>
+          <p class="section-sub">Các công cụ và mảng kiến thức mình thường xuyên sử dụng trong học tập và dự án.</p>
+        </div>
+
+        <div class="skills-grid">
+          <div class="glass-card skill-group reveal">
+            <div class="skill-head">
+              <span class="skill-badge badge-cyan">Security &amp; Network</span>
+              <h3>Bảo mật &amp; Hệ thống</h3>
+            </div>
+            <div class="skill-tags">
+              <span class="chip">Email Malware Analysis</span>
+              <span class="chip">VPN Configuration</span>
+              <span class="chip">Proxy Setup</span>
+              <span class="chip">Firewall Rules</span>
+              <span class="chip">Ubuntu Linux</span>
+              <span class="chip">Windows Server / Client</span>
+            </div>
+          </div>
+
+          <div class="glass-card skill-group reveal">
+            <div class="skill-head">
+              <span class="skill-badge badge-violet">AI &amp; Data</span>
+              <h3>Học máy &amp; Dữ liệu</h3>
+            </div>
+            <div class="skill-tags">
+              <span class="chip">Python</span>
+              <span class="chip">Machine Learning</span>
+              <span class="chip">Random Forest</span>
+              <span class="chip">Data Preprocessing</span>
+              <span class="chip">Regression Modeling</span>
+            </div>
+          </div>
+
+          <div class="glass-card skill-group reveal">
+            <div class="skill-head">
+              <span class="skill-badge badge-amber">Web &amp; Graphics</span>
+              <h3>Web &amp; Đồ họa tương tác</h3>
+            </div>
+            <div class="skill-tags">
+              <span class="chip">HTML5 / CSS3</span>
+              <span class="chip">JavaScript (ES6+)</span>
+              <span class="chip">HTML5 Canvas 2D</span>
+              <span class="chip">WebGL &amp; GLSL</span>
+              <span class="chip">Web Audio API</span>
+              <span class="chip">Git &amp; GitHub Pages</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Projects -->
+    <section id="projects" class="section">
+      <div class="container">
+        <div class="section-head-row reveal">
+          <div>
+            <span class="section-kicker">03 · Dự án nổi bật</span>
+            <h2>Sản phẩm &amp; Thực hành</h2>
+          </div>
+
+          <div class="filter-tabs" role="tablist" aria-label="Lọc dự án theo danh mục">
+            <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">Tất cả</button>
+            <button type="button" class="filter-btn" data-filter="security" role="tab" aria-selected="false">Security</button>
+            <button type="button" class="filter-btn" data-filter="ai" role="tab" aria-selected="false">AI / ML</button>
+            <button type="button" class="filter-btn" data-filter="web" role="tab" aria-selected="false">Web &amp; Games</button>
+          </div>
+        </div>
+
+        <div class="projects-grid" id="projectsGrid">
+          <article class="glass-card project-card reveal" data-category="security web">
+            <div class="project-banner banner-security">
+              <span class="project-type">Cybersecurity · Web</span>
+              <svg class="banner-svg" viewBox="0 0 120 70" fill="none" aria-hidden="true">
+                <rect x="14" y="14" width="92" height="44" rx="8" stroke="currentColor" stroke-opacity="0.45" stroke-width="2"/>
+                <path d="M18 18l42 26 42-26" stroke="currentColor" stroke-opacity="0.7" stroke-width="2"/>
+                <circle cx="94" cy="48" r="13" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2"/>
+                <path d="M89 48l3.5 3.5 6.5-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="project-body">
+              <h3>Gmail Scan</h3>
+              <p>Ứng dụng web hỗ trợ quét và phát hiện mã độc, liên kết đáng ngờ trong email để nâng cao an toàn khi kiểm tra hộp thư.</p>
+              <div class="project-tags">
+                <span>Web Security</span>
+                <span>Email Scanning</span>
+                <span>Malware Check</span>
+              </div>
+              <div class="project-links">
+                <a href="https://www.youtube.com/watch?v=o0btqyGWIQw" target="_blank" rel="noopener noreferrer" class="link-primary">
+                  Xem Demo Video ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card project-card reveal" data-category="ai">
+            <div class="project-banner banner-ai">
+              <span class="project-type">AI · Machine Learning</span>
+              <svg class="banner-svg" viewBox="0 0 120 70" fill="none" aria-hidden="true">
+                <path d="M18 54L42 36L64 42L98 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="42" cy="36" r="4" fill="currentColor"/>
+                <circle cx="64" cy="42" r="4" fill="currentColor"/>
+                <circle cx="98" cy="16" r="5" fill="currentColor"/>
+                <path d="M18 58h86" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
+              </svg>
+            </div>
+            <div class="project-body">
+              <h3>AI House Price Predictor</h3>
+              <p>Mô hình Machine Learning dự đoán giá nhà dựa trên các đặc trưng đầu vào bằng thuật toán Random Forest Regression.</p>
+              <div class="project-tags">
+                <span>Python</span>
+                <span>Random Forest</span>
+                <span>Machine Learning</span>
+              </div>
+              <div class="project-links">
+                <span class="status-note">Dự án nghiên cứu AI / ML</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card project-card reveal" data-category="security">
+            <div class="project-banner banner-network">
+              <span class="project-type">Network · System Lab</span>
+              <svg class="banner-svg" viewBox="0 0 120 70" fill="none" aria-hidden="true">
+                <circle cx="28" cy="35" r="9" stroke="currentColor" stroke-width="2"/>
+                <circle cx="92" cy="20" r="8" stroke="currentColor" stroke-width="2"/>
+                <circle cx="92" cy="50" r="8" stroke="currentColor" stroke-width="2"/>
+                <path d="M37 33L84 21M37 37L84 49" stroke="currentColor" stroke-opacity="0.65" stroke-width="2" stroke-dasharray="4 3"/>
+              </svg>
+            </div>
+            <div class="project-body">
+              <h3>VPN Lab Series</h3>
+              <p>Chuỗi bài lab thực hành cấu hình đường hầm VPN, Proxy trung gian và chính sách Firewall trên hai môi trường Windows &amp; Ubuntu.</p>
+              <div class="project-tags">
+                <span>VPN</span>
+                <span>Proxy</span>
+                <span>Firewall</span>
+                <span>Windows &amp; Ubuntu</span>
+              </div>
+              <div class="project-links">
+                <span class="status-note">Lab thực hành Hệ thống mạng</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card project-card reveal" data-category="web">
+            <div class="project-banner banner-arcade">
+              <span class="project-type">HTML5 Canvas · WebGL</span>
+              <svg class="banner-svg" viewBox="0 0 120 70" fill="none" aria-hidden="true">
+                <rect x="20" y="18" width="80" height="36" rx="16" stroke="currentColor" stroke-width="2"/>
+                <path d="M38 30v12M32 36h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="76" cy="33" r="3" fill="currentColor"/>
+                <circle cx="84" cy="39" r="3" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="project-body">
+              <h3>Arcade Collection (6 Game HTML)</h3>
+              <p>Bộ sưu tập 6 tựa game độc lập không dùng thư viện ngoài: đồ họa cực quang 2D, lưới vector co giãn, WebGL 3D Shaders và Web Audio API.</p>
+              <div class="project-tags">
+                <span>Canvas 2D</span>
+                <span>WebGL 3D</span>
+                <span>Web Audio API</span>
+              </div>
+              <div class="project-links">
+                <a href="games/index.html" class="link-primary">Mở Game Hub →</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Arcade Showcase Strip -->
+    <section id="arcade" class="section">
+      <div class="container">
+        <div class="glass-card arcade-panel reveal">
+          <div class="arcade-top">
+            <div>
+              <span class="section-kicker">04 · Góc Giải Trí Đồ Họa Thuần Web</span>
+              <h2>Arcade Collection — 6 Game Chơi Ngay</h2>
+              <p class="section-sub">Chạy trực tiếp trên trình duyệt không cần cài đặt. Kỷ lục của bạn được lưu tự động và đồng bộ với Game Hub.</p>
+            </div>
+            <a href="games/index.html" class="btn btn-accent">
+              <span>Vào Hub Đầy Đủ →</span>
+            </a>
+          </div>
+
+          <div class="mini-games-grid" id="miniGamesGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">05 · Liên hệ</span>
+          <h2>Kết nối &amp; Trao đổi</h2>
+          <p class="section-sub">Luôn sẵn sàng giao lưu về An ninh mạng, AI, phát triển Web và các dự án mã nguồn mở.</p>
+        </div>
+
+        <div class="contact-grid">
+          <div class="glass-card contact-info reveal">
+            <h3>Thông tin kết nối</h3>
+            <p>Bạn có thể ghé thăm hồ sơ GitHub để xem mã nguồn các dự án, trải nghiệm bộ sưu tập game hoặc để lại lời nhắn qua biểu mẫu bên cạnh.</p>
+
+            <div class="contact-items">
+              <div class="contact-item">
+                <span class="ci-label">GitHub</span>
+                <div class="ci-row">
+                  <a href="https://github.com/nguyenthaiphuc" target="_blank" rel="noopener noreferrer">github.com/nguyenthaiphuc</a>
+                  <button type="button" class="copy-btn" data-copy="https://github.com/nguyenthaiphuc" aria-label="Sao chép liên kết GitHub">Sao chép</button>
+                </div>
+              </div>
+
+              <div class="contact-item">
+                <span class="ci-label">Trọng tâm học tập</span>
+                <span class="ci-value">Cybersecurity · Network Lab · AI · WebGL</span>
+              </div>
+
+              <div class="contact-item">
+                <span class="ci-label">Khu vực Game Hub</span>
+                <a href="games/index.html">nguyenthaiphuc.github.io/games/</a>
+              </div>
+            </div>
+          </div>
+
+          <form class="glass-card contact-form reveal" id="contactForm" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="senderName">Tên của bạn</label>
+                <input type="text" id="senderName" name="name" placeholder="Ví dụ: Minh Anh" required>
+              </div>
+              <div class="field">
+                <label for="senderEmail">Email</label>
+                <input type="email" id="senderEmail" name="email" placeholder="ten@example.com" required>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="senderTopic">Chủ đề</label>
+              <select id="senderTopic" name="topic">
+                <option value="Trao đổi về An ninh mạng / Lab">Trao đổi về An ninh mạng / Lab</option>
+                <option value="Hợp tác dự án AI / Web">Hợp tác dự án AI / Web</option>
+                <option value="Góp ý về 6 Game HTML">Góp ý về 6 Game HTML</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="senderMsg">Nội dung</label>
+                <span class="char-count" id="charCount">0 / 500</span>
+              </div>
+              <textarea id="senderMsg" name="message" rows="4" maxlength="500" placeholder="Nhập lời nhắn của bạn..." required></textarea>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary">Gửi lời nhắn</button>
+              <p class="form-status" id="status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>© 2026 Phuc Nguyen · Hosted on GitHub Pages</p>
+      <div class="footer-links">
+        <a href="#about">Giới thiệu</a>
+        <a href="#projects">Dự án</a>
+        <a href="games/index.html">Game Hub</a>
+        <a href="https://github.com/nguyenthaiphuc" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="#top" class="back-top">Lên đầu ↑</a>
+      </div>
+    </div>
   </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
 </body>
