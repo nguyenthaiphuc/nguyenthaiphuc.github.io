@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Starlight Beat — Sân Khấu Nhịp Điệu 4 Làn</title>
+<style>
+  :root {
+    --bg: #070514;
+    --glass: rgba(15, 10, 34, 0.8);
+    --border: rgba(244, 114, 182, 0.34);
+    --cyan: #38bdf8;
+    --pink: #f472b6;
+    --gold: #fde047;
+    --mint: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 10%, #26124d 0%, #09061a 60%, #04030c 100%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #f4f7ff;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .hud {
+    position: fixed; top: 12px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 12;
+  }
+  .group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    pointer-events: auto; background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 7px 12px;
+  }
+  .lbl { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(220, 210, 255, 0.65); }
+  .val { font-size: 17px; font-weight: 800; line-height: 1.2; }
+  .val.pink { color: var(--pink); }
+  .val.gold { color: var(--gold); }
+  .val.cyan { color: var(--cyan); }
+  .btn {
+    pointer-events: auto; background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); color: #f4f7ff; border-radius: 11px;
+    padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    text-decoration: none;
+  }
+
+  .lane-pads {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    width: min(520px, calc(100% - 16px));
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    z-index: 15; touch-action: none;
+  }
+  .pad-btn {
+    height: 68px; border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.22);
+    background: rgba(14, 10, 32, 0.78);
+    color: #fff; font-size: 16px; font-weight: 900;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: none;
+    transition: transform 0.06s, background 0.08s;
+  }
+  .pad-btn small { font-size: 10px; opacity: 0.65; font-weight: 600; }
+  .pad-btn[data-lane="0"] { border-color: rgba(56, 189, 248, 0.55); }
+  .pad-btn[data-lane="1"] { border-color: rgba(244, 114, 182, 0.55); }
+  .pad-btn[data-lane="2"] { border-color: rgba(253, 224, 71, 0.55); }
+  .pad-btn[data-lane="3"] { border-color: rgba(52, 211, 153, 0.55); }
+  .pad-btn.active { transform: scale(0.95); background: rgba(255, 255, 255, 0.22); }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 25;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(32, 16, 62, 0.72), rgba(4, 3, 12, 0.94));
+    backdrop-filter: blur(8px); padding: 16px; transition: opacity 0.28s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .card {
+    max-width: 500px; width: 100%;
+    background: rgba(14, 10, 32, 0.94); border: 1px solid rgba(244, 114, 182, 0.42);
+    border-radius: 22px; padding: 26px 24px; text-align: center;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.72);
+  }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: rgba(244, 114, 182, 0.16); border: 1px solid rgba(244, 114, 182, 0.45);
+    color: var(--pink); font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  h1 {
+    font-size: clamp(27px, 5vw, 35px); font-weight: 900;
+    background: linear-gradient(135deg, #ffffff 0%, #38bdf8 45%, #f472b6 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .desc { font-size: 13.5px; color: rgba(225, 222, 255, 0.82); line-height: 1.55; margin-bottom: 16px; }
+  .tracks { display: grid; gap: 8px; margin-bottom: 18px; }
+  .track-btn {
+    padding: 12px 14px; border-radius: 13px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.04); color: #fff; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; text-align: left;
+    transition: border-color 0.16s, transform 0.15s, background 0.16s;
+  }
+  .track-btn:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.12); transform: translateY(-1px); }
+  .t-title { font-size: 14px; font-weight: 800; }
+  .t-meta { font-size: 11px; color: rgba(220, 218, 255, 0.68); }
+  .t-diff { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+  .summary { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .summary.show { display: grid; }
+  .sbox { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 11px; padding: 9px 6px; }
+  @media (max-width: 560px) {
+    .hud { top: 8px; left: 8px; right: 8px; }
+    .pill { padding: 5px 8px; }
+    .val { font-size: 14px; }
+    .pad-btn { height: 74px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div class="group">
+    <a href="index.html" class="btn">← Hub</a>
+    <div class="pill"><div class="lbl">Điểm</div><div class="val cyan" id="scoreEl">0</div></div>
+    <div class="pill"><div class="lbl">Combo</div><div class="val gold" id="comboEl">0x</div></div>
+    <div class="pill"><div class="lbl">Chính xác</div><div class="val pink" id="accEl">100%</div></div>
+  </div>
+  <div class="group">
+    <div class="pill"><div class="lbl">Kỷ lục</div><div class="val gold" id="bestEl">0</div></div>
+    <button type="button" class="btn" id="menuBtn">🎵 Đổi bài</button>
+    <button type="button" class="btn" id="muteBtn">🔊</button>
+  </div>
+</div>
+
+<div class="lane-pads" id="lanePads">
+  <button type="button" class="pad-btn" data-lane="0">D<small>◀ / Chạm</small></button>
+  <button type="button" class="pad-btn" data-lane="1">F<small>▼ / Chạm</small></button>
+  <button type="button" class="pad-btn" data-lane="2">J<small>▲ / Chạm</small></button>
+  <button type="button" class="pad-btn" data-lane="3">K<small>▶ / Chạm</small></button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="tag">Synthwave 4-Lane Rhythm</div>
+    <h1 id="overTitle">Starlight Beat</h1>
+    <p class="desc" id="overDesc">
+      Nhấn <b>D · F · J · K</b> (hoặc chạm đa điểm trực tiếp vào 4 phím bên dưới trên điện thoại) đúng lúc nốt nhạc chạm vạch sáng! Nhạc nền tổng hợp trực tiếp chuẩn nhịp BPM.
+    </p>
+    <div class="summary" id="summary">
+      <div class="sbox"><div class="lbl">Điểm số</div><div class="val cyan" id="fScore">0</div></div>
+      <div class="sbox"><div class="lbl">Max Combo</div><div class="val gold" id="fCombo">0</div></div>
+      <div class="sbox"><div class="lbl">Chính xác</div><div class="val pink" id="fAcc">100%</div></div>
+    </div>
+    <div class="tracks" id="tracksList">
+      <button type="button" class="track-btn" data-track="0">
+        <div><div class="t-title">1. Neon Horizon</div><div class="t-meta">110 BPM · 45 giây · Nhịp êm mượt</div></div>
+        <span class="t-diff" style="background:rgba(52,211,153,0.18);color:#34d399">DỄ</span>
+      </button>
+      <button type="button" class="track-btn" data-track="1">
+        <div><div class="t-title">2. Cyber Pulse</div><div class="t-meta">128 BPM · 52 giây · Bass dồn &amp; Nốt đôi</div></div>
+        <span class="t-diff" style="background:rgba(56,189,248,0.18);color:#38bdf8">VỪA</span>
+      </button>
+      <button type="button" class="track-btn" data-track="2">
+        <div><div class="t-title">3. Hypernova Core</div><div class="t-meta">148 BPM · 58 giây · Chuỗi tốc độ cao</div></div>
+        <span class="t-diff" style="background:rgba(244,114,182,0.18);color:#f472b6">KHÓ</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BEST_KEY = 'starlight_beat_best_v1';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const scoreEl = document.getElementById('scoreEl');
+  const comboEl = document.getElementById('comboEl');
+  const accEl = document.getElementById('accEl');
+  const bestEl = document.getElementById('bestEl');
+  const menuBtn = document.getElementById('menuBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const overlay = document.getElementById('overlay');
+  const overTitle = document.getElementById('overTitle');
+  const overDesc = document.getElementById('overDesc');
+  const summary = document.getElementById('summary');
+  const fScore = document.getElementById('fScore');
+  const fCombo = document.getElementById('fCombo');
+  const fAcc = document.getElementById('fAcc');
+  const padBtns = Array.from(document.querySelectorAll('.pad-btn'));
+
+  const LANE_COLORS = ['#38bdf8', '#f472b6', '#fde047', '#34d399'];
+  const KEY_TO_LANE = {
+    KeyD: 0, ArrowLeft: 0, KeyA: 0,
+    KeyF: 1, ArrowDown: 1, KeyS: 1,
+    KeyJ: 2, ArrowUp: 2,
+    KeyK: 3, ArrowRight: 3
+  };
+
+  const TRACKS = [
+    { name: 'Neon Horizon', bpm: 110, bars: 20, density: 0.55, chords: [[220, 261.6, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [164.8, 196, 246.9]] },
+    { name: 'Cyber Pulse', bpm: 128, bars: 28, density: 0.72, chords: [[246.9, 293.7, 370], [220, 261.6, 329.6], [196, 246.9, 293.7], [220, 277.2, 329.6]] },
+    { name: 'Hypernova Core', bpm: 148, bars: 36, density: 0.88, chords: [[261.6, 311.1, 392], [233.1, 277.2, 349.2], [207.7, 261.6, 311.1], [233.1, 293.7, 349.2]] }
+  ];
+
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // Audio Synth Engine
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+
+  function playKick(when) {
+    if (muted || !audioCtx) return;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, when);
+    osc.frequency.exponentialRampToValueAtTime(42, when + 0.14);
+    g.gain.setValueAtTime(0.24, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 0.16);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(when); osc.stop(when + 0.17);
+  }
+
+  function playHat(when, accent = false) {
+    if (muted || !audioCtx) return;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(accent ? 5400 : 3800, when);
+    g.gain.setValueAtTime(accent ? 0.035 : 0.018, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 0.04);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(when); osc.stop(when + 0.045);
+  }
+
+  function playBass(freq, when, dur) {
+    if (muted || !audioCtx) return;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq * 0.5, when);
+    g.gain.setValueAtTime(0.055, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(when); osc.stop(when + dur + 0.01);
+  }
+
+  function playLead(freq, when, dur) {
+    if (muted || !audioCtx) return;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq * 2, when);
+    g.gain.setValueAtTime(0.06, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(when); osc.stop(when + dur + 0.01);
+  }
+
+  function hitChime(lane) {
+    if (muted || !audioCtx) return;
+    const freqs = [523.25, 587.33, 659.25, 783.99];
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freqs[lane], now);
+    g.gain.setValueAtTime(0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.12);
+  }
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted; muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // Game state
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+  bestEl.textContent = bestScore.toLocaleString('vi-VN');
+
+  let state = 'menu'; // menu | playing | done
+  let currentTrack = TRACKS[0];
+  let songStartTime = 0;
+  let songEndTime = 0;
+  let nextStep = 0;
+  let stepDur = 0.25;
+  let notes = [];
+  let score = 0, combo = 0, maxCombo = 0, hits = 0, totalJudged = 0;
+  let laneFlash = [0, 0, 0, 0];
+  let lanePressed = [false, false, false, false];
+  let judgeText = { text: '', color: '#fff', timer: 0 };
+  let particles = [];
+  let beatPulse = 0;
+
+  function buildChart(track) {
+    notes = [];
+    const beatDur = 60 / track.bpm;
+    const leadIn = 1.6;
+    const totalBeats = track.bars * 4;
+    let lastLane = 0;
+
+    for (let b = 0; b < totalBeats; b++) {
+      const time = leadIn + b * beatDur;
+      if (Math.random() < track.density) {
+        const lane = (lastLane + 1 + Math.floor(Math.random() * 3)) % 4;
+        lastLane = lane;
+        notes.push({ time, lane, hit: false, missed: false });
+
+        // Occasional double note on medium/hard
+        if (track.density >= 0.7 && b % 4 === 2 && Math.random() < 0.38) {
+          notes.push({ time, lane: (lane + 2) % 4, hit: false, missed: false });
+        }
+      }
+      // Half-beat notes on medium/hard
+      if (track.density >= 0.65 && Math.random() < (track.density - 0.35)) {
+        const lane2 = (lastLane + 1 + Math.floor(Math.random() * 2)) % 4;
+        lastLane = lane2;
+        notes.push({ time: time + beatDur * 0.5, lane: lane2, hit: false, missed: false });
+      }
+    }
+    songEndTime = leadIn + totalBeats * beatDur + 1.8;
+  }
+
+  function startTrack(idx) {
+    ensureAudio();
+    currentTrack = TRACKS[idx];
+    stepDur = (60 / currentTrack.bpm) * 0.5; // eighth-note scheduler
+    nextStep = 0;
+    score = 0; combo = 0; maxCombo = 0; hits = 0; totalJudged = 0;
+    laneFlash = [0, 0, 0, 0];
+    particles = [];
+    judgeText = { text: 'CHUẨN BỊ!', color: '#38bdf8', timer: 1.2 };
+    buildChart(currentTrack);
+    songStartTime = audioCtx ? audioCtx.currentTime : performance.now() * 0.001;
+    state = 'playing';
+    overlay.classList.add('hidden');
+    updateHud();
+  }
+
+  function getSongTime() {
+    if (audioCtx) return audioCtx.currentTime - songStartTime;
+    return performance.now() * 0.001 - songStartTime;
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score.toLocaleString('vi-VN');
+    comboEl.textContent = `${combo}x`;
+    const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+    accEl.textContent = `${acc}%`;
+  }
+
+  function scheduleAudio(songT) {
+    if (!audioCtx) return;
+    const lookAhead = 0.18;
+    const leadIn = 1.6;
+    while (true) {
+      const stepTime = leadIn + nextStep * stepDur;
+      if (stepTime > songT + lookAhead || stepTime > songEndTime - 1.2) break;
+      const absWhen = songStartTime + stepTime;
+      const bar = Math.floor(nextStep / 8);
+      const chord = currentTrack.chords[bar % currentTrack.chords.length];
+      if (nextStep % 2 === 0) {
+        playKick(absWhen);
+        playBass(chord[0], absWhen, stepDur * 1.7);
+      } else {
+        playHat(absWhen, nextStep % 4 === 2);
+      }
+      playLead(chord[nextStep % chord.length], absWhen, stepDur * 0.85);
+      nextStep++;
+    }
+  }
+
+  function triggerLane(lane) {
+    if (state !== 'playing') return;
+    ensureAudio();
+    laneFlash[lane] = 1;
+    padBtns[lane]?.classList.add('active');
+
+    const nowT = getSongTime();
+    let bestNote = null;
+    let bestDiff = 0.21;
+    for (const n of notes) {
+      if (!n.hit && !n.missed && n.lane === lane) {
+        const diff = Math.abs(n.time - nowT);
+        if (diff < bestDiff) { bestDiff = diff; bestNote = n; }
+      }
+    }
+
+    if (!bestNote) return;
+
+    bestNote.hit = true;
+    totalJudged++;
+    let pts = 50, label = 'GOOD', col = '#38bdf8', weight = 0.65;
+    if (bestDiff <= 0.065) {
+      pts = 150; label = 'PERFECT!'; col = '#fde047'; weight = 1.0;
+    } else if (bestDiff <= 0.125) {
+      pts = 100; label = 'GREAT!'; col = '#34d399'; weight = 0.85;
+    }
+    hits += weight;
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    score += Math.round(pts * (1 + Math.min(2, combo * 0.04)));
+    judgeText = { text: `${label}`, color: col, timer: 0.65 };
+    hitChime(lane);
+
+    // Spawn hit burst at hit line
+    const geom = getHighwayGeometry();
+    const lx = geom.hitX + (lane + 0.5) * geom.hitLaneW;
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 80 + Math.random() * 190;
+      particles.push({ x: lx, y: geom.hitY, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 2.5 + Math.random() * 2, life: 0.4, color: LANE_COLORS[lane] });
+    }
+    updateHud();
+  }
+
+  function releaseLane(lane) {
+    lanePressed[lane] = false;
+    padBtns[lane]?.classList.remove('active');
+  }
+
+  // Keyboard & Multi-touch pad bindings
+  window.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    const lane = KEY_TO_LANE[e.code];
+    if (lane !== undefined) {
+      e.preventDefault();
+      lanePressed[lane] = true;
+      triggerLane(lane);
+    }
+  });
+  window.addEventListener('keyup', e => {
+    const lane = KEY_TO_LANE[e.code];
+    if (lane !== undefined) releaseLane(lane);
+  });
+
+  const activePointers = new Map();
+  padBtns.forEach(btn => {
+    const lane = Number(btn.dataset.lane);
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      activePointers.set(e.pointerId, lane);
+      lanePressed[lane] = true;
+      triggerLane(lane);
+    });
+  });
+  window.addEventListener('pointerup', e => {
+    const lane = activePointers.get(e.pointerId);
+    if (lane !== undefined) { activePointers.delete(e.pointerId); releaseLane(lane); }
+  });
+  window.addEventListener('pointercancel', e => {
+    const lane = activePointers.get(e.pointerId);
+    if (lane !== undefined) { activePointers.delete(e.pointerId); releaseLane(lane); }
+  });
+
+  document.querySelectorAll('.track-btn').forEach(btn => {
+    btn.addEventListener('click', () => startTrack(Number(btn.dataset.track)));
+  });
+
+  menuBtn.addEventListener('click', () => {
+    state = 'menu';
+    overTitle.textContent = 'Starlight Beat';
+    overDesc.textContent = 'Chọn một bản nhạc và nhấn phím D F J K hoặc chạm trực tiếp vào 4 làn bên dưới.';
+    summary.classList.remove('show');
+    overlay.classList.remove('hidden');
+  });
+
+  function finishSong() {
+    state = 'done';
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      bestEl.textContent = bestScore.toLocaleString('vi-VN');
+    }
+    const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+    overTitle.textContent = `${currentTrack.name} — Hoàn Thành!`;
+    overDesc.textContent = acc >= 90 ? 'Màn trình diễn xuất sắc! Chọn bài tiếp theo hoặc phá kỷ lục.' : 'Hoàn thành bản nhạc! Thử lại để đạt độ chính xác cao hơn.';
+    fScore.textContent = score.toLocaleString('vi-VN');
+    fCombo.textContent = `${maxCombo}x`;
+    fAcc.textContent = `${acc}%`;
+    summary.classList.add('show');
+    overlay.classList.remove('hidden');
+  }
+
+  function getHighwayGeometry() {
+    const hudRect = document.querySelector('.hud')?.getBoundingClientRect();
+    const padsEl = document.getElementById('lanePads');
+    const padSpace = (padsEl ? padsEl.offsetHeight : 72) + 18;
+    const hitY = H - padSpace - 14;
+    const topY = Math.max(86, Math.ceil((hudRect ? hudRect.bottom : 72) + 14));
+    const hitW = Math.min(520, W - 24);
+    const topW = hitW * 0.36;
+    return {
+      topY, hitY,
+      topX: (W - topW) / 2, topW, topLaneW: topW / 4,
+      hitX: (W - hitW) / 2, hitW, hitLaneW: hitW / 4
+    };
+  }
+
+  function update(dt) {
+    for (let i = 0; i < 4; i++) laneFlash[i] = Math.max(0, laneFlash[i] - dt * 5);
+    if (judgeText.timer > 0) judgeText.timer -= dt;
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (state !== 'playing') return;
+
+    const songT = getSongTime();
+    scheduleAudio(songT);
+    const beatPos = (songT * currentTrack.bpm) / 60;
+    beatPulse = Math.max(0, 1 - (beatPos % 1) * 2.5);
+
+    for (const n of notes) {
+      if (!n.hit && !n.missed && songT - n.time > 0.21) {
+        n.missed = true;
+        totalJudged++;
+        combo = 0;
+        judgeText = { text: 'MISS', color: '#f87171', timer: 0.55 };
+        updateHud();
+      }
+    }
+
+    if (songT >= songEndTime) finishSong();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const g = getHighwayGeometry();
+    const songT = state === 'playing' ? getSongTime() : 0;
+
+    // Equalizer bars behind highway
+    const barCount = 24;
+    const barW = W / barCount;
+    for (let i = 0; i < barCount; i++) {
+      const h = (16 + Math.abs(Math.sin(i * 0.65 + songT * 5)) * 56) * (0.6 + beatPulse * 0.6);
+      ctx.fillStyle = `rgba(244, 114, 182, ${0.08 + beatPulse * 0.08})`;
+      ctx.fillRect(i * barW + 2, g.topY - h + 40, barW - 4, h);
+    }
+
+    // Highway trapezoid
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 7, 26, 0.85)';
+    ctx.strokeStyle = 'rgba(244, 114, 182, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(g.topX, g.topY);
+    ctx.lineTo(g.topX + g.topW, g.topY);
+    ctx.lineTo(g.hitX + g.hitW, g.hitY + 14);
+    ctx.lineTo(g.hitX, g.hitY + 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Lane dividers & flashes
+    for (let l = 0; l < 4; l++) {
+      const tx0 = g.topX + l * g.topLaneW;
+      const hx0 = g.hitX + l * g.hitLaneW;
+      if (laneFlash[l] > 0 || lanePressed[l]) {
+        ctx.fillStyle = LANE_COLORS[l];
+        ctx.globalAlpha = Math.max(lanePressed[l] ? 0.18 : 0, laneFlash[l] * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(tx0, g.topY);
+        ctx.lineTo(tx0 + g.topLaneW, g.topY);
+        ctx.lineTo(hx0 + g.hitLaneW, g.hitY);
+        ctx.lineTo(hx0, g.hitY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      if (l > 0) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(tx0, g.topY); ctx.lineTo(hx0, g.hitY + 14); ctx.stroke();
+      }
+    }
+
+    // Hit receptor line
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.moveTo(g.hitX, g.hitY); ctx.lineTo(g.hitX + g.hitW, g.hitY); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    for (let l = 0; l < 4; l++) {
+      const cx = g.hitX + (l + 0.5) * g.hitLaneW;
+      ctx.strokeStyle = LANE_COLORS[l];
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, g.hitY, 15, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Notes falling along perspective highway
+    const travelWindow = 1.45; // seconds from top to hitY
+    if (state === 'playing') {
+      for (const n of notes) {
+        if (n.hit || n.missed) continue;
+        const dtNote = n.time - songT;
+        if (dtNote > travelWindow || dtNote < -0.22) continue;
+        const p = 1 - dtNote / travelWindow; // 0 at top -> 1 at hitY
+        const persp = p * p * 0.55 + p * 0.45;
+        const y = g.topY + persp * (g.hitY - g.topY);
+        const curW = g.topW + persp * (g.hitW - g.topW);
+        const curX = (W - curW) / 2;
+        const laneW = curW / 4;
+        const nx = curX + (n.lane + 0.12) * laneW;
+        const nw = laneW * 0.76;
+        const nh = 10 + persp * 12;
+
+        ctx.save();
+        ctx.fillStyle = LANE_COLORS[n.lane];
+        ctx.shadowColor = LANE_COLORS[n.lane];
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(nx, y - nh / 2, nw, nh, 6);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(nx + 4, y - nh * 0.25, nw - 8, 3);
+        ctx.restore();
+      }
+    }
+
+    // Judgement text
+    if (judgeText.timer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, judgeText.timer * 2);
+      ctx.fillStyle = judgeText.color;
+      ctx.font = '900 28px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = judgeText.color; ctx.shadowBlur = 16;
+      ctx.fillText(judgeText.text, W / 2, g.topY + (g.hitY - g.topY) * 0.48);
+      ctx.restore();
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life * 2.5);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# Arcade Collection — Bộ Sưu Tập 6 Game HTML
+# Arcade Collection — Bộ Sưu Tập 11 Game HTML
 
-Bộ sưu tập gồm **6 tựa game HTML5 Canvas & WebGL** độc lập, không phụ thuộc thư viện ngoài. Mỗi trò chơi nằm gọn trong một file `.html` duy nhất, tích hợp đồ họa riêng biệt, âm thanh tổng hợp bằng Web Audio API và lưu kỷ lục cục bộ qua `localStorage`.
+Bộ sưu tập gồm **11 tựa game HTML5 Canvas & WebGL** độc lập, không phụ thuộc thư viện ngoài, chơi mượt trên cả PC lẫn điện thoại cảm ứng. Mỗi trò chơi nằm gọn trong một file `.html` duy nhất, tích hợp đồ họa riêng biệt, âm thanh tổng hợp bằng Web Audio API và lưu kỷ lục cục bộ qua `localStorage`.
 
 Mở [`index.html`](index.html) để truy cập Hub chọn game với ảnh xem trước chuyển động theo thời gian thực.
 
@@ -14,6 +14,11 @@ Mở [`index.html`](index.html) để truy cập Hub chọn game với ảnh xem
 | 4 | **Chrono Alchemist** | [`04-chrono-alchemist.html`](04-chrono-alchemist.html) | Arcane Jewel-Cascade RPG | Ghép đá quý nguyên tố tích Mana, tạo Bom Cổ Ngữ & Tinh Cầu, tung phép thuật (**Thiên Hỏa**, **Ngưng Đọng**, **Bão Nguyên Tố**) đánh bại Hộ Vệ Thời Gian qua từng tầng tháp. |
 | 5 | **Koi & Lanterns** | [`05-koi-lanterns.html`](05-koi-lanterns.html) | Sumi-e & Water Ripple Garden | Hồ sen thủy mặc với cá chép Koi chuyển động theo đốt sống, dẫn cá con về Đèn Lồng Nguyệt Môn. Có 2 chế độ: **Hòa Điệu (Thử thách)** và **Thiền Tịnh (Zen)**. **Click / `Space`**: tạo Sóng Thanh Tẩy. |
 | 6 | **Dead Bastion 3D** | [`06-dead-bastion.html`](06-dead-bastion.html) | 3D WebGL Shadow-Mapped Survival | Sinh tồn hậu tận thế 3D với ánh sáng & bóng đổ thời gian thực, chiếm 5 khu vực, xây căn cứ & cử đội chiến đấu. **`WASD` / Mũi tên**: di chuyển · **Chuột trái**: bắn · **`1–4` / Lăn chuột**: đổi vũ khí · **`Space` / `Shift`**: lướt · **`G` / Chuột phải**: lựu đạn · **`Q`/`R`/`M`**: hồi máu / nạp đạn / bản đồ. |
+| 7 | **Cyber Breaker DX** | [`07-neon-cyber-breaker.html`](07-neon-cyber-breaker.html) | Holographic Prism Breaker | Phá gạch Plasma đa bóng, Laser, Cầu lửa xuyên giáp, Khiên đáy & Boss mỗi 3 màn. **PC**: Chuột / `A`/`D` / `←`/`→`, `Space` phóng bóng & bắn · **Mobile**: Kéo trực tiếp & chạm. |
+| 8 | **Obsidian Spire** | [`08-obsidian-tower.html`](08-obsidian-tower.html) | Tactical Arcane Tower Defense | Thủ thành chiến thuật 4 tháp (Pulse, Frost, Tesla, Solar Mortar) nâng Lv.1–3 qua 15 đợt & Boss. **Click / Chạm** để đặt & nâng cấp, **`1–4`** chọn tháp, **`Space`** gọi đợt / đổi tốc độ 1x–2x. |
+| 9 | **Orbit Slingshot** | [`09-orbit-slingshot.html`](09-orbit-slingshot.html) | Astrophysics Gravity Puzzle | Kéo thả phóng phi thuyền qua trường hấp dẫn hành tinh, hành tinh phản lực tím, tường phản xạ & hố giun. **Kéo & Thả** để ngắm quỹ đạo thực tế · **`R`**: đặt lại tàu. |
+| 10 | **Starlight Beat** | [`10-starlight-rhythm.html`](10-starlight-rhythm.html) | Synthwave 4-Lane Rhythm | Chơi nhịp điệu theo nhạc nền Synthwave tự tổng hợp chuẩn BPM với 3 mức độ. **PC**: **`D` `F` `J` `K`** (hoặc mũi tên) · **Mobile**: Chạm đa điểm 4 làn bên dưới. |
+| 11 | **Prism Serpent** | [`11-verdant-snake-3d.html`](11-verdant-snake-3d.html) | Fluid Arena Roguelite Snake | Linh xà 360° thu thập ngọc, săn sao vàng & chọn thẻ nâng cấp tiến hóa. **PC**: Chuột / `WASD` + `Space`/Click để Boost · **Mobile**: Joystick ảo tự nổi + Nút **⚡ BOOST**. |
 
 ## Cách chơi trên máy
 

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Orbit Slingshot — Bắn Quỹ Đạo Hấp Dẫn</title>
+<style>
+  :root {
+    --bg: #040611;
+    --glass: rgba(10, 14, 32, 0.78);
+    --border: rgba(125, 211, 252, 0.28);
+    --cyan: #67e8f9;
+    --gold: #fcd34d;
+    --pink: #f472b6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 35% 20%, #10173a 0%, #050712 68%, #020309 100%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #eef6ff;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+  .hud {
+    position: fixed; top: 12px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 12;
+  }
+  .group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    pointer-events: auto; background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 7px 12px;
+  }
+  .lbl { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(185, 225, 255, 0.65); }
+  .val { font-size: 17px; font-weight: 800; line-height: 1.2; }
+  .val.cyan { color: var(--cyan); }
+  .val.gold { color: var(--gold); }
+  .btn {
+    pointer-events: auto; background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); color: #eaf4ff; border-radius: 11px;
+    padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    text-decoration: none; transition: border-color 0.16s, transform 0.15s;
+  }
+  .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+
+  .hint-bar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 12, 28, 0.78); border: 1px solid rgba(103, 232, 249, 0.25);
+    border-radius: 99px; padding: 6px 15px; font-size: 12px; font-weight: 600;
+    color: rgba(215, 235, 255, 0.85); pointer-events: none; z-index: 10;
+    white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 25;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(16, 22, 52, 0.68), rgba(3, 5, 13, 0.94));
+    backdrop-filter: blur(8px); padding: 16px; transition: opacity 0.28s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .card {
+    max-width: 480px; width: 100%;
+    background: rgba(10, 14, 32, 0.94); border: 1px solid rgba(103, 232, 249, 0.36);
+    border-radius: 22px; padding: 28px 24px; text-align: center;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.7);
+  }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: rgba(103, 232, 249, 0.14); border: 1px solid rgba(103, 232, 249, 0.4);
+    color: var(--cyan); font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  h1 {
+    font-size: clamp(27px, 5vw, 35px); font-weight: 900;
+    background: linear-gradient(135deg, #ffffff 0%, #67e8f9 50%, #fcd34d 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .desc { font-size: 13.5px; color: rgba(215, 232, 255, 0.82); line-height: 1.55; margin-bottom: 18px; }
+  .ctrls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; text-align: left; }
+  .cbox { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; padding: 9px 11px; }
+  .ckey { font-size: 11.5px; font-weight: 800; color: var(--cyan); }
+  .cdesc { font-size: 11px; color: rgba(220,235,255,0.72); margin-top: 2px; }
+  .summary { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .summary.show { display: grid; }
+  .sbox { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 11px; padding: 9px 6px; }
+  .play-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 13px;
+    background: linear-gradient(135deg, #67e8f9, #818cf8);
+    color: #050a18; font-size: 15.5px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(103, 232, 249, 0.35);
+  }
+  @media (max-width: 560px) {
+    .hud { top: 8px; left: 8px; right: 8px; }
+    .pill { padding: 5px 8px; }
+    .val { font-size: 14px; }
+    .btn { padding: 6px 9px; font-size: 11px; }
+    .ctrls { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div class="group">
+    <a href="index.html" class="btn">← Hub</a>
+    <div class="pill"><div class="lbl">Hành tinh</div><div class="val cyan" id="levelEl">1</div></div>
+    <div class="pill"><div class="lbl">Điểm</div><div class="val" id="scoreEl">0</div></div>
+    <div class="pill"><div class="lbl">Lượt bắn</div><div class="val gold" id="shotsEl">0</div></div>
+  </div>
+  <div class="group">
+    <div class="pill"><div class="lbl">Kỷ lục</div><div class="val gold" id="bestEl">0</div></div>
+    <button type="button" class="btn" id="resetBtn">↺ Bắn lại (R)</button>
+    <button type="button" class="btn" id="muteBtn">🔊</button>
+  </div>
+</div>
+
+<div class="hint-bar" id="hintBar">Kéo ở bất kỳ đâu trên màn hình để ngắm quỹ đạo &amp; thả để phóng tàu</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="tag">Astrophysics Gravity Puzzle</div>
+    <h1 id="overTitle">Orbit Slingshot</h1>
+    <p class="desc" id="overDesc">
+      Tận dụng lực hấp dẫn của các hành tinh và trường phản trọng lực để uốn cong quỹ đạo phi thuyền, thu thập sao năng lượng và xuyên qua Cổng Không Gian!
+    </p>
+    <div class="summary" id="summary">
+      <div class="sbox"><div class="lbl">Tổng điểm</div><div class="val cyan" id="fScore">0</div></div>
+      <div class="sbox"><div class="lbl">Vượt chặng</div><div class="val" id="fLevel">1</div></div>
+      <div class="sbox"><div class="lbl">Kỷ lục</div><div class="val gold" id="fBest">0</div></div>
+    </div>
+    <div class="ctrls">
+      <div class="cbox"><div class="ckey">Kéo &amp; Thả (Chuột / Chạm)</div><div class="cdesc">Kéo ngược để chỉnh lực &amp; hướng phóng</div></div>
+      <div class="cbox"><div class="ckey">Quỹ đạo dự đoán</div><div class="cdesc">Đường chấm hiển thị lực hút thực tế</div></div>
+      <div class="cbox"><div class="ckey">Hành tinh xanh / Tím</div><div class="cdesc">Xanh hút vào · Tím đẩy phản lực</div></div>
+      <div class="cbox"><div class="ckey">R / Nút ↺</div><div class="cdesc">Đặt lại vị trí tàu trong màn</div></div>
+    </div>
+    <button type="button" class="play-btn" id="playBtn">PHÓNG PHI THUYỀN</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BEST_KEY = 'orbit_slingshot_best_v1';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const levelEl = document.getElementById('levelEl');
+  const scoreEl = document.getElementById('scoreEl');
+  const shotsEl = document.getElementById('shotsEl');
+  const bestEl = document.getElementById('bestEl');
+  const hintBar = document.getElementById('hintBar');
+  const resetBtn = document.getElementById('resetBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const overlay = document.getElementById('overlay');
+  const overTitle = document.getElementById('overTitle');
+  const overDesc = document.getElementById('overDesc');
+  const summary = document.getElementById('summary');
+  const fScore = document.getElementById('fScore');
+  const fLevel = document.getElementById('fLevel');
+  const fBest = document.getElementById('fBest');
+  const playBtn = document.getElementById('playBtn');
+
+  let W = 0, H = 0, dpr = 1;
+  let starsBg = [];
+
+  function initBg() {
+    starsBg = Array.from({ length: 90 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.7 + Math.random() * 1.6, a: 0.25 + Math.random() * 0.65
+    }));
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (state === 'playing') loadLevel(levelIndex, true);
+  }
+
+  // Audio
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function tone(freq, dur, type = 'sine', vol = 0.06, slide = 1) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    if (slide !== 1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), now + dur);
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur);
+  }
+  muteBtn.addEventListener('click', () => {
+    muted = !muted; muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // Normalized level definitions (coords 0..1 inside safe playbox)
+  const LEVELS = [
+    {
+      hint: 'Chặng 1: Uốn quỹ đạo qua hành tinh xanh để vào Cổng Vàng',
+      ship: [0.16, 0.72], goal: [0.84, 0.28],
+      planets: [{ x: 0.5, y: 0.52, r: 0.065, mass: 1.0, repel: false }],
+      crystals: [[0.38, 0.36], [0.54, 0.28], [0.7, 0.27]],
+      walls: []
+    },
+    {
+      hint: 'Chặng 2: Cặp hành tinh đôi tạo đường cong chữ S',
+      ship: [0.14, 0.5], goal: [0.86, 0.5],
+      planets: [
+        { x: 0.38, y: 0.32, r: 0.055, mass: 0.9, repel: false },
+        { x: 0.62, y: 0.68, r: 0.055, mass: 0.9, repel: false }
+      ],
+      crystals: [[0.38, 0.52], [0.5, 0.5], [0.62, 0.48]],
+      walls: []
+    },
+    {
+      hint: 'Chặng 3: Hành tinh Tím đẩy phản trọng lực!',
+      ship: [0.15, 0.78], goal: [0.85, 0.22],
+      planets: [
+        { x: 0.45, y: 0.58, r: 0.06, mass: 1.05, repel: true },
+        { x: 0.68, y: 0.4, r: 0.055, mass: 0.95, repel: false }
+      ],
+      crystals: [[0.28, 0.48], [0.52, 0.28], [0.78, 0.36]],
+      walls: []
+    },
+    {
+      hint: 'Chặng 4: Tận dụng tường phản xạ năng lượng để vòng qua chướng ngại',
+      ship: [0.15, 0.8], goal: [0.85, 0.78],
+      planets: [{ x: 0.5, y: 0.36, r: 0.06, mass: 1.1, repel: false }],
+      crystals: [[0.3, 0.5], [0.5, 0.2], [0.7, 0.5]],
+      walls: [[0.5, 0.58, 0.5, 0.92]]
+    },
+    {
+      hint: 'Chặng 5: Hố Giun dịch chuyển tức thời!',
+      ship: [0.14, 0.75], goal: [0.85, 0.25],
+      planets: [{ x: 0.68, y: 0.58, r: 0.055, mass: 0.95, repel: false }],
+      wormholes: [[0.34, 0.28], [0.72, 0.78]],
+      crystals: [[0.24, 0.5], [0.76, 0.56], [0.83, 0.4]],
+      walls: [[0.5, 0.14, 0.5, 0.86]]
+    },
+    {
+      hint: 'Chặng 6: Hệ ba thiên thể xoáy kép',
+      ship: [0.14, 0.5], goal: [0.87, 0.5],
+      planets: [
+        { x: 0.4, y: 0.28, r: 0.05, mass: 0.85, repel: false },
+        { x: 0.52, y: 0.5, r: 0.052, mass: 0.9, repel: true },
+        { x: 0.64, y: 0.72, r: 0.05, mass: 0.85, repel: false }
+      ],
+      crystals: [[0.3, 0.35], [0.52, 0.28], [0.74, 0.62]],
+      walls: []
+    }
+  ];
+
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+  bestEl.textContent = bestScore.toLocaleString('vi-VN');
+
+  let state = 'menu';
+  let levelIndex = 0;
+  let score = 0;
+  let shots = 0;
+  let aim = { active: false, sx: 0, sy: 0, cx: 0, cy: 0 };
+
+  let box = { x: 0, y: 0, w: 0, h: 0, s: 1 };
+  let ship = { x: 0, y: 0, vx: 0, vy: 0, flying: false, trail: [], r: 9 };
+  let goal = { x: 0, y: 0, r: 20 };
+  let planets = [];
+  let crystals = [];
+  let walls = [];
+  let wormholes = [];
+  let particles = [];
+  let wormCooldown = 0;
+
+  function computeBox() {
+    const hudRect = document.querySelector('.hud')?.getBoundingClientRect();
+    const top = Math.max(76, Math.ceil((hudRect ? hudRect.bottom : 66) + 10));
+    const bot = 46;
+    box.x = 16; box.y = top;
+    box.w = W - 32; box.h = H - top - bot;
+    box.s = Math.min(box.w, box.h);
+  }
+
+  function makeProceduralLevel(idx) {
+    const seed = idx * 9301 + 49297;
+    const rnd = (n) => Math.abs(Math.sin(seed + n * 78.233));
+    const count = Math.min(4, 2 + (idx % 3));
+    const pls = [];
+    for (let i = 0; i < count; i++) {
+      pls.push({
+        x: 0.32 + (i / count) * 0.4 + rnd(i) * 0.08,
+        y: 0.25 + rnd(i + 10) * 0.5,
+        r: 0.045 + rnd(i + 20) * 0.02,
+        mass: 0.8 + rnd(i + 30) * 0.45,
+        repel: (i + idx) % 3 === 1
+      });
+    }
+    return {
+      hint: `Chặng ${idx + 1} (Vô tận): Điều chỉnh lực phóng vượt qua trường hấp dẫn`,
+      ship: [0.13, 0.25 + rnd(5) * 0.5],
+      goal: [0.87, 0.22 + rnd(9) * 0.56],
+      planets: pls,
+      crystals: [[0.35, 0.2 + rnd(1) * 0.6], [0.55, 0.2 + rnd(2) * 0.6], [0.73, 0.2 + rnd(3) * 0.6]],
+      walls: idx % 2 === 1 ? [[0.5, 0.34, 0.5, 0.66]] : []
+    };
+  }
+
+  function loadLevel(idx, keepShots = false) {
+    computeBox();
+    const def = idx < LEVELS.length ? LEVELS[idx] : makeProceduralLevel(idx);
+    ship = {
+      x: box.x + def.ship[0] * box.w,
+      y: box.y + def.ship[1] * box.h,
+      vx: 0, vy: 0, flying: false, trail: [], r: 9
+    };
+    goal = {
+      x: box.x + def.goal[0] * box.w,
+      y: box.y + def.goal[1] * box.h,
+      r: Math.max(18, box.s * 0.036)
+    };
+    planets = def.planets.map(p => ({
+      x: box.x + p.x * box.w,
+      y: box.y + p.y * box.h,
+      r: Math.max(18, p.r * box.s),
+      mass: p.mass * box.s * 185,
+      repel: !!p.repel
+    }));
+    crystals = def.crystals.map(([cx, cy]) => ({
+      x: box.x + cx * box.w, y: box.y + cy * box.h, collected: false, r: 9
+    }));
+    walls = (def.walls || []).map(([x1, y1, x2, y2]) => ({
+      x1: box.x + x1 * box.w, y1: box.y + y1 * box.h,
+      x2: box.x + x2 * box.w, y2: box.y + y2 * box.h
+    }));
+    wormholes = (def.wormholes || []).map(([wx, wy]) => ({
+      x: box.x + wx * box.w, y: box.y + wy * box.h, r: 17
+    }));
+    wormCooldown = 0;
+    if (!keepShots) shots = 0;
+    levelEl.textContent = String(idx + 1);
+    shotsEl.textContent = String(shots);
+    hintBar.textContent = def.hint;
+  }
+
+  function resetShip() {
+    loadLevel(levelIndex, true);
+    tone(300, 0.1, 'sine', 0.05, 0.8);
+  }
+  resetBtn.addEventListener('click', resetShip);
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyR' && state === 'playing') resetShip();
+  });
+
+  function spawnParticles(x, y, color, count = 14, spd = 190) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.3 + Math.random() * 0.7) * spd;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2 + Math.random() * 2, life: 0.45, maxLife: 0.45, color });
+    }
+  }
+
+  function stepPhysics(pos, vel, dt) {
+    for (const p of planets) {
+      const dx = p.x - pos.x, dy = p.y - pos.y;
+      const d2 = Math.max(p.r * p.r * 1.1, dx * dx + dy * dy);
+      const d = Math.sqrt(d2);
+      const force = (p.mass * 220) / d2;
+      const dir = p.repel ? -1 : 1;
+      vel.x += dir * (dx / d) * force * dt;
+      vel.y += dir * (dy / d) * force * dt;
+    }
+    pos.x += vel.x * dt;
+    pos.y += vel.y * dt;
+  }
+
+  function getAimVelocity() {
+    const dx = aim.sx - aim.cx;
+    const dy = aim.sy - aim.cy;
+    const maxPull = Math.min(180, box.s * 0.35);
+    const dist = Math.hypot(dx, dy);
+    if (dist < 10) return null;
+    const scale = Math.min(dist, maxPull) / dist;
+    const power = 3.9 * (box.s / 550 + 0.55);
+    return { vx: dx * scale * power, vy: dy * scale * power };
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    ensureAudio();
+    if (state !== 'playing' || ship.flying) return;
+    aim = { active: true, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!aim.active) return;
+    aim.cx = e.clientX; aim.cy = e.clientY;
+  });
+  window.addEventListener('pointerup', () => {
+    if (!aim.active) return;
+    aim.active = false;
+    const v = getAimVelocity();
+    if (v && !ship.flying) {
+      ship.vx = v.vx; ship.vy = v.vy; ship.flying = true; ship.trail = [];
+      shots++;
+      shotsEl.textContent = String(shots);
+      tone(520, 0.14, 'triangle', 0.08, 1.5);
+    }
+  });
+  window.addEventListener('pointercancel', () => { aim.active = false; });
+
+  function startGame() {
+    ensureAudio();
+    score = 0; levelIndex = 0;
+    scoreEl.textContent = '0';
+    state = 'playing';
+    overlay.classList.add('hidden');
+    loadLevel(0);
+  }
+  playBtn.addEventListener('click', startGame);
+
+  function saveBest() {
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      bestEl.textContent = bestScore.toLocaleString('vi-VN');
+    }
+  }
+
+  function update(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (state !== 'playing' || !ship.flying) return;
+    if (wormCooldown > 0) wormCooldown -= dt;
+
+    const subSteps = 3;
+    const sdt = dt / subSteps;
+    for (let s = 0; s < subSteps; s++) {
+      stepPhysics(ship, ship, sdt);
+
+      // Planet collision
+      for (const p of planets) {
+        if (Math.hypot(ship.x - p.x, ship.y - p.y) <= p.r + ship.r) {
+          spawnParticles(ship.x, ship.y, p.repel ? '#c084fc' : '#67e8f9', 22, 240);
+          tone(140, 0.24, 'sawtooth', 0.08, 0.45);
+          resetShip();
+          return;
+        }
+      }
+
+      // Wall bounce
+      for (const w of walls) {
+        const wx = w.x2 - w.x1, wy = w.y2 - w.y1;
+        const len2 = wx * wx + wy * wy;
+        const t = Math.max(0, Math.min(1, ((ship.x - w.x1) * wx + (ship.y - w.y1) * wy) / len2));
+        const px = w.x1 + t * wx, py = w.y1 + t * wy;
+        const dx = ship.x - px, dy = ship.y - py;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= ship.r + 4 && dist > 0) {
+          const nx = dx / dist, ny = dy / dist;
+          const dot = ship.vx * nx + ship.vy * ny;
+          if (dot < 0) {
+            ship.vx -= 2 * dot * nx;
+            ship.vy -= 2 * dot * ny;
+            ship.x = px + nx * (ship.r + 5);
+            ship.y = py + ny * (ship.r + 5);
+            tone(480, 0.08, 'triangle', 0.06, 1.2);
+            spawnParticles(px, py, '#38bdf8', 8, 120);
+          }
+        }
+      }
+
+      // Wormholes
+      if (wormholes.length === 2 && wormCooldown <= 0) {
+        for (let wi = 0; wi < 2; wi++) {
+          const wh = wormholes[wi];
+          if (Math.hypot(ship.x - wh.x, ship.y - wh.y) <= wh.r + ship.r) {
+            const other = wormholes[1 - wi];
+            ship.x = other.x; ship.y = other.y;
+            wormCooldown = 0.55;
+            spawnParticles(wh.x, wh.y, '#f472b6', 14, 160);
+            spawnParticles(other.x, other.y, '#f472b6', 14, 160);
+            tone(740, 0.18, 'sine', 0.08, 1.5);
+            break;
+          }
+        }
+      }
+
+      // Crystals
+      for (const c of crystals) {
+        if (!c.collected && Math.hypot(ship.x - c.x, ship.y - c.y) <= c.r + ship.r + 4) {
+          c.collected = true;
+          score += 100;
+          scoreEl.textContent = score.toLocaleString('vi-VN');
+          saveBest();
+          spawnParticles(c.x, c.y, '#fcd34d', 12, 160);
+          tone(780, 0.12, 'sine', 0.07, 1.35);
+        }
+      }
+
+      // Goal reached
+      if (Math.hypot(ship.x - goal.x, ship.y - goal.y) <= goal.r + ship.r * 0.6) {
+        const bonus = Math.max(80, 320 - (shots - 1) * 60);
+        score += bonus;
+        scoreEl.textContent = score.toLocaleString('vi-VN');
+        saveBest();
+        spawnParticles(goal.x, goal.y, '#fcd34d', 30, 260);
+        tone(660, 0.25, 'triangle', 0.1, 1.5);
+        levelIndex++;
+        loadLevel(levelIndex);
+        return;
+      }
+
+      // Out of bounds
+      if (ship.x < -40 || ship.x > W + 40 || ship.y < -40 || ship.y > H + 40) {
+        tone(180, 0.16, 'sine', 0.06, 0.6);
+        resetShip();
+        return;
+      }
+    }
+
+    ship.trail.push({ x: ship.x, y: ship.y });
+    if (ship.trail.length > 42) ship.trail.shift();
+  }
+
+  function draw(now) {
+    const t = now * 0.001;
+    ctx.clearRect(0, 0, W, H);
+
+    // Stars
+    for (const s of starsBg) {
+      ctx.fillStyle = `rgba(210, 232, 255, ${s.a * (0.65 + 0.35 * Math.sin(t * 2 + s.x * 10))})`;
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Walls
+    for (const w of walls) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Planets + gravity wells
+    for (const p of planets) {
+      const col = p.repel ? '#c084fc' : '#38bdf8';
+      ctx.save();
+      ctx.strokeStyle = p.repel ? 'rgba(192, 132, 252, 0.18)' : 'rgba(56, 189, 248, 0.18)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const g = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, 4, p.x, p.y, p.r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.35, col);
+      g.addColorStop(1, p.repel ? '#4c1d95' : '#0c4a6e');
+      ctx.fillStyle = g;
+      ctx.shadowColor = col; ctx.shadowBlur = 22;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Wormholes
+    for (const wh of wormholes) {
+      ctx.save();
+      ctx.translate(wh.x, wh.y); ctx.rotate(t * 2.4);
+      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3;
+      ctx.shadowColor = '#f472b6'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(0, 0, wh.r, 0, Math.PI * 1.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, wh.r * 0.55, Math.PI, Math.PI * 2.5); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Crystals
+    for (const c of crystals) {
+      if (c.collected) continue;
+      ctx.save();
+      ctx.translate(c.x, c.y); ctx.rotate(t * 1.8);
+      ctx.fillStyle = '#fcd34d'; ctx.shadowColor = '#fcd34d'; ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(0, -10); ctx.lineTo(8, 0); ctx.lineTo(0, 10); ctx.lineTo(-8, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // Goal Portal
+    ctx.save();
+    ctx.translate(goal.x, goal.y);
+    ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 3;
+    ctx.shadowColor = '#fcd34d'; ctx.shadowBlur = 22;
+    ctx.beginPath(); ctx.arc(0, 0, goal.r + Math.sin(t * 3) * 2.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(252, 211, 77, 0.22)';
+    ctx.beginPath(); ctx.arc(0, 0, goal.r * 0.72, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Predicted trajectory when aiming
+    if (aim.active && !ship.flying) {
+      const v = getAimVelocity();
+      if (v) {
+        const simPos = { x: ship.x, y: ship.y };
+        const simVel = { x: v.vx, y: v.vy };
+        ctx.save();
+        for (let i = 0; i < 42; i++) {
+          stepPhysics(simPos, simVel, 0.028);
+          ctx.fillStyle = `rgba(103, 232, 249, ${1 - i / 44})`;
+          ctx.beginPath();
+          ctx.arc(simPos.x, simPos.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Pull vector line
+        ctx.save();
+        ctx.strokeStyle = 'rgba(252, 211, 77, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(aim.sx, aim.sy);
+        ctx.lineTo(aim.cx, aim.cy);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Ship trail
+    for (let i = 0; i < ship.trail.length; i++) {
+      const pt = ship.trail[i];
+      ctx.fillStyle = `rgba(103, 232, 249, ${(i / ship.trail.length) * 0.6})`;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Ship
+    ctx.save();
+    ctx.translate(ship.x, ship.y);
+    const ang = ship.flying ? Math.atan2(ship.vy, ship.vx) : -0.3;
+    ctx.rotate(ang);
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#67e8f9'; ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(13, 0); ctx.lineTo(-9, -8); ctx.lineTo(-5, 0); ctx.lineTo(-9, 8);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // Particles
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  initBg();
+  window.addEventListener('resize', resize);
+  resize();
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

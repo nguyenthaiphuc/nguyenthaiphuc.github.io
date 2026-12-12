@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Prism Serpent — Rắn Săn Ngọc Roguelite</title>
+<style>
+  :root {
+    --bg: #040a12;
+    --glass: rgba(8, 18, 30, 0.78);
+    --border: rgba(52, 211, 153, 0.3);
+    --mint: #34d399;
+    --cyan: #38bdf8;
+    --gold: #fcd34d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #0b2230 0%, #040a12 75%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #ecfdf5;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .hud {
+    position: fixed; top: 12px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 12;
+  }
+  .group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    pointer-events: auto; background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 7px 12px;
+  }
+  .lbl { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(180, 240, 220, 0.65); }
+  .val { font-size: 17px; font-weight: 800; line-height: 1.2; }
+  .val.mint { color: var(--mint); }
+  .val.gold { color: var(--gold); }
+  .val.cyan { color: var(--cyan); }
+  .bar-bg { width: 92px; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.12); margin-top: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #34d399, #38bdf8); transition: width 0.08s; }
+
+  .btn {
+    pointer-events: auto; background: var(--glass); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); color: #ecfdf5; border-radius: 11px;
+    padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    text-decoration: none;
+  }
+
+  .boost-fab {
+    position: fixed; bottom: 20px; right: 20px; z-index: 15;
+    width: 78px; height: 78px; border-radius: 50%;
+    border: 2px solid rgba(52, 211, 153, 0.65);
+    background: radial-gradient(circle, rgba(52, 211, 153, 0.28), rgba(6, 18, 28, 0.86));
+    color: #fff; font-size: 12px; font-weight: 900; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.5), 0 0 22px rgba(52, 211, 153, 0.28);
+    touch-action: none;
+  }
+  .boost-fab.active {
+    transform: scale(0.93);
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.55), rgba(6, 18, 28, 0.9));
+    border-color: #38bdf8;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 25;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(10, 32, 42, 0.68), rgba(3, 8, 14, 0.94));
+    backdrop-filter: blur(8px); padding: 16px; transition: opacity 0.28s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .card {
+    max-width: 500px; width: 100%;
+    background: rgba(8, 18, 30, 0.94); border: 1px solid rgba(52, 211, 153, 0.42);
+    border-radius: 22px; padding: 26px 24px; text-align: center;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.72);
+  }
+  .tag {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.45);
+    color: var(--mint); font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  h1 {
+    font-size: clamp(27px, 5vw, 35px); font-weight: 900;
+    background: linear-gradient(135deg, #ffffff 0%, #34d399 48%, #38bdf8 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .desc { font-size: 13.5px; color: rgba(215, 242, 235, 0.82); line-height: 1.55; margin-bottom: 16px; }
+  .ctrls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; text-align: left; }
+  .cbox { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; padding: 9px 11px; }
+  .ckey { font-size: 11.5px; font-weight: 800; color: var(--mint); }
+  .cdesc { font-size: 11px; color: rgba(220,245,238,0.72); margin-top: 2px; }
+  .summary { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .summary.show { display: grid; }
+  .sbox { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 11px; padding: 9px 6px; }
+  .play-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 13px;
+    background: linear-gradient(135deg, #34d399, #38bdf8);
+    color: #031512; font-size: 15.5px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(52, 211, 153, 0.35);
+  }
+
+  .upgrade-grid { display: grid; gap: 10px; margin-top: 14px; }
+  .up-card {
+    padding: 13px 15px; border-radius: 13px; text-align: left;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(52, 211, 153, 0.35);
+    color: #fff; cursor: pointer; transition: transform 0.14s, background 0.14s, border-color 0.14s;
+  }
+  .up-card:hover { transform: translateY(-2px); background: rgba(52, 211, 153, 0.16); border-color: var(--gold); }
+  .up-card b { display: block; font-size: 14px; color: var(--gold); margin-bottom: 3px; }
+  .up-card span { font-size: 12px; color: rgba(225, 245, 240, 0.8); }
+
+  @media (max-width: 560px) {
+    .hud { top: 8px; left: 8px; right: 8px; }
+    .pill { padding: 5px 8px; }
+    .val { font-size: 14px; }
+    .ctrls { grid-template-columns: 1fr; }
+    .boost-fab { width: 68px; height: 68px; bottom: 16px; right: 16px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div class="group">
+    <a href="index.html" class="btn">← Hub</a>
+    <div class="pill"><div class="lbl">Điểm</div><div class="val mint" id="scoreEl">0</div></div>
+    <div class="pill"><div class="lbl">Chiều dài</div><div class="val cyan" id="lenEl">12</div></div>
+    <div class="pill"><div class="lbl">Khiên</div><div class="val gold" id="shieldEl">0</div></div>
+    <div class="pill">
+      <div class="lbl">Năng lượng Boost</div>
+      <div class="bar-bg"><div class="bar-fill" id="boostBar"></div></div>
+    </div>
+  </div>
+  <div class="group">
+    <div class="pill"><div class="lbl">Kỷ lục</div><div class="val gold" id="bestEl">0</div></div>
+    <button type="button" class="btn" id="muteBtn">🔊</button>
+  </div>
+</div>
+
+<button type="button" class="boost-fab" id="boostBtn">⚡<br>BOOST</button>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="tag">Roguelite Fluid Arena Snake</div>
+    <h1 id="overTitle">Prism Serpent</h1>
+    <p class="desc" id="overDesc">
+      Điều khiển linh xà lăng kính trượt mượt tự do 360°, thu thập ngọc năng lượng, săn sao vàng bỏ chạy, tránh bẫy gai Plasma và chọn thẻ tiến hóa mỗi khi thăng cấp!
+    </p>
+    <div class="summary" id="summary">
+      <div class="sbox"><div class="lbl">Điểm số</div><div class="val mint" id="fScore">0</div></div>
+      <div class="sbox"><div class="lbl">Độ dài</div><div class="val cyan" id="fLen">12</div></div>
+      <div class="sbox"><div class="lbl">Kỷ lục</div><div class="val gold" id="fBest">0</div></div>
+    </div>
+    <div class="ctrls">
+      <div class="cbox"><div class="ckey">PC: Chuột / WASD / Mũi tên</div><div class="cdesc">Lái mượt 360° theo hướng nhìn</div></div>
+      <div class="cbox"><div class="ckey">Mobile: Chạm &amp; Kéo</div><div class="cdesc">Joystick ảo xuất hiện ngay ngón tay</div></div>
+      <div class="cbox"><div class="ckey">Space / Click / Nút ⚡</div><div class="cdesc">Tăng tốc lướt né hiểm họa</div></div>
+      <div class="cbox"><div class="ckey">Thẻ Tiến Hóa</div><div class="cdesc">Mỗi 450 điểm chọn 1 kỹ năng mới</div></div>
+    </div>
+    <button type="button" class="play-btn" id="playBtn">BẮT ĐẦU SĂN NGỌC</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="upgradeOverlay">
+  <div class="card">
+    <div class="tag">Tiến Hóa Linh Xà</div>
+    <h1 style="font-size:26px">Chọn 1 Nâng Cấp</h1>
+    <div class="upgrade-grid" id="upgradeGrid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BEST_KEY = 'prism_serpent_best_v1';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const scoreEl = document.getElementById('scoreEl');
+  const lenEl = document.getElementById('lenEl');
+  const shieldEl = document.getElementById('shieldEl');
+  const boostBar = document.getElementById('boostBar');
+  const bestEl = document.getElementById('bestEl');
+  const muteBtn = document.getElementById('muteBtn');
+  const boostBtn = document.getElementById('boostBtn');
+  const overlay = document.getElementById('overlay');
+  const overTitle = document.getElementById('overTitle');
+  const overDesc = document.getElementById('overDesc');
+  const summary = document.getElementById('summary');
+  const fScore = document.getElementById('fScore');
+  const fLen = document.getElementById('fLen');
+  const fBest = document.getElementById('fBest');
+  const playBtn = document.getElementById('playBtn');
+  const upgradeOverlay = document.getElementById('upgradeOverlay');
+  const upgradeGrid = document.getElementById('upgradeGrid');
+
+  let W = 0, H = 0, dpr = 1;
+  let arena = { x: 0, y: 0, w: 0, h: 0 };
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const hudRect = document.querySelector('.hud')?.getBoundingClientRect();
+    const top = Math.max(74, Math.ceil((hudRect ? hudRect.bottom : 64) + 10));
+    arena = { x: 14, y: top, w: W - 28, h: H - top - 14 };
+  }
+
+  // Audio
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function tone(freq, dur, type = 'sine', vol = 0.06, slide = 1) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    if (slide !== 1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), now + dur);
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur);
+  }
+  muteBtn.addEventListener('click', () => {
+    muted = !muted; muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  const UPGRADES = [
+    { id: 'magnet', title: '🧲 Nam Châm Quang Học', desc: 'Tăng +55px tầm hút ngọc tự động xung quanh đầu rắn.' },
+    { id: 'shield', title: '🛡 Lá Chắn Pha Lê', desc: 'Nhận +1 Khiên bảo vệ (chặn 1 lần đâm tường/gai).' },
+    { id: 'turbo', title: '⚡ Lõi Tăng Áp', desc: 'Tăng 40% tốc độ hồi Boost & giảm tiêu hao năng lượng.' },
+    { id: 'combo', title: '💎 Cộng Hưởng Ngọc', desc: 'Tăng +30% điểm thưởng từ mọi viên ngọc và sao vàng.' },
+    { id: 'purge', title: '💥 Xung Thanh Tẩy', desc: 'Xóa sạch toàn bộ bẫy gai hiện có & cộng ngay +150 điểm.' }
+  ];
+
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+  bestEl.textContent = bestScore.toLocaleString('vi-VN');
+
+  let state = 'menu'; // menu | playing | upgrade | gameover
+  let score = 0;
+  let nextUpgradeAt = 450;
+  let boostEnergy = 100;
+  let boosting = false;
+  let invuln = 0;
+  let combo = 0, comboTimer = 0;
+  let shake = 0;
+
+  const mods = { magnet: 46, shields: 0, turboRegen: 1, scoreMul: 1 };
+  const snake = { x: 0, y: 0, angle: 0, targetAngle: 0, speed: 215, segments: [], targetLen: 12, radius: 10 };
+  let pathHistory = [];
+  let gems = [];
+  let hazards = [];
+  let goldOrb = null;
+  let particles = [];
+  let popups = [];
+
+  const keys = new Set();
+  let mouseAim = { active: false, x: 0, y: 0 };
+  let touchStick = { active: false, pointerId: null, sx: 0, sy: 0, cx: 0, cy: 0 };
+
+  function spawnParticles(x, y, color, count = 12, spd = 180) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.3 + Math.random() * 0.7) * spd;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2 + Math.random() * 2, life: 0.42, maxLife: 0.42, color });
+    }
+  }
+
+  function addPopup(x, y, text, color = '#fff') {
+    popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+  }
+
+  function spawnGem() {
+    const pad = 28;
+    const cols = ['#34d399', '#38bdf8', '#a78bfa', '#f472b6'];
+    gems.push({
+      x: arena.x + pad + Math.random() * (arena.w - pad * 2),
+      y: arena.y + pad + Math.random() * (arena.h - pad * 2),
+      r: 7.5,
+      val: 25,
+      color: cols[Math.floor(Math.random() * cols.length)],
+      pulse: Math.random() * 6
+    });
+  }
+
+  function spawnHazard() {
+    const pad = 38;
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const hx = arena.x + pad + Math.random() * (arena.w - pad * 2);
+      const hy = arena.y + pad + Math.random() * (arena.h - pad * 2);
+      if (Math.hypot(hx - snake.x, hy - snake.y) > 130) {
+        hazards.push({ x: hx, y: hy, r: 14, warmup: 1.4, angle: 0 });
+        return;
+      }
+    }
+  }
+
+  function spawnGoldOrb() {
+    const pad = 40;
+    goldOrb = {
+      x: arena.x + pad + Math.random() * (arena.w - pad * 2),
+      y: arena.y + pad + Math.random() * (arena.h - pad * 2),
+      vx: (Math.random() - 0.5) * 180,
+      vy: (Math.random() - 0.5) * 180,
+      r: 11,
+      life: 10
+    };
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score.toLocaleString('vi-VN');
+    lenEl.textContent = String(snake.targetLen);
+    shieldEl.textContent = String(mods.shields);
+    boostBar.style.width = `${Math.round(boostEnergy)}%`;
+  }
+
+  function startGame() {
+    ensureAudio();
+    resize();
+    score = 0;
+    nextUpgradeAt = 450;
+    boostEnergy = 100;
+    boosting = false;
+    invuln = 1.2;
+    combo = 0; comboTimer = 0;
+    mods.magnet = 46; mods.shields = 0; mods.turboRegen = 1; mods.scoreMul = 1;
+
+    snake.x = arena.x + arena.w / 2;
+    snake.y = arena.y + arena.h / 2;
+    snake.angle = 0;
+    snake.targetAngle = 0;
+    snake.targetLen = 12;
+    snake.segments = [];
+    pathHistory = [];
+    for (let i = 0; i < 80; i++) {
+      pathHistory.push({ x: snake.x - i * 4, y: snake.y });
+    }
+    for (let i = 0; i < snake.targetLen; i++) {
+      snake.segments.push({ x: snake.x - i * 11, y: snake.y });
+    }
+
+    gems = [];
+    hazards = [];
+    goldOrb = null;
+    particles = [];
+    popups = [];
+    for (let i = 0; i < 12; i++) spawnGem();
+
+    state = 'playing';
+    overlay.classList.add('hidden');
+    upgradeOverlay.classList.add('hidden');
+    updateHud();
+  }
+
+  function openUpgradeModal() {
+    state = 'upgrade';
+    const pool = [...UPGRADES].sort(() => Math.random() - 0.5).slice(0, 3);
+    upgradeGrid.innerHTML = pool.map(u => `
+      <button type="button" class="up-card" data-uid="${u.id}">
+        <b>${u.title}</b>
+        <span>${u.desc}</span>
+      </button>
+    `).join('');
+    upgradeGrid.querySelectorAll('.up-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.uid;
+        if (id === 'magnet') mods.magnet += 55;
+        else if (id === 'shield') mods.shields += 1;
+        else if (id === 'turbo') mods.turboRegen += 0.4;
+        else if (id === 'combo') mods.scoreMul += 0.3;
+        else if (id === 'purge') {
+          for (const h of hazards) spawnParticles(h.x, h.y, '#ff5c8a', 14, 200);
+          hazards = [];
+          score += 150;
+        }
+        tone(680, 0.2, 'triangle', 0.09, 1.45);
+        upgradeOverlay.classList.add('hidden');
+        state = 'playing';
+        invuln = 0.8;
+        updateHud();
+      });
+    });
+    upgradeOverlay.classList.remove('hidden');
+  }
+
+  function dieOrUseShield(hitX, hitY, hazardRef = null) {
+    if (invuln > 0) return;
+    if (mods.shields > 0) {
+      mods.shields--;
+      invuln = 1.6;
+      shake = 10;
+      if (hazardRef) hazards = hazards.filter(h => h !== hazardRef);
+      spawnParticles(hitX, hitY, '#fcd34d', 22, 240);
+      addPopup(snake.x, snake.y - 18, '🛡 ĐÃ DÙNG KHIÊN!', '#fcd34d');
+      tone(440, 0.22, 'triangle', 0.1, 0.65);
+      updateHud();
+      return;
+    }
+
+    state = 'gameover';
+    shake = 14;
+    spawnParticles(snake.x, snake.y, '#34d399', 36, 280);
+    tone(140, 0.4, 'sawtooth', 0.11, 0.42);
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      bestEl.textContent = bestScore.toLocaleString('vi-VN');
+    }
+    overTitle.textContent = 'Hành Trình Kết Thúc';
+    overDesc.textContent = 'Linh xà đã va chạm chướng ngại! Thu thập khiên và nâng cấp để tiến xa hơn.';
+    fScore.textContent = score.toLocaleString('vi-VN');
+    fLen.textContent = String(snake.targetLen);
+    fBest.textContent = bestScore.toLocaleString('vi-VN');
+    summary.classList.add('show');
+    playBtn.textContent = 'CHƠI LẠI NGAY';
+    overlay.classList.remove('hidden');
+  }
+
+  // Input listeners (PC Mouse/Keyboard + Mobile Touch Virtual Stick & Boost FAB)
+  window.addEventListener('keydown', e => {
+    keys.add(e.code);
+    if (e.code === 'Space') { e.preventDefault(); boosting = true; }
+  });
+  window.addEventListener('keyup', e => {
+    keys.delete(e.code);
+    if (e.code === 'Space') boosting = false;
+  });
+
+  canvas.addEventListener('pointerdown', e => {
+    ensureAudio();
+    if (state !== 'playing') return;
+    if (e.pointerType === 'mouse') {
+      mouseAim = { active: true, x: e.clientX, y: e.clientY };
+      boosting = true;
+    } else {
+      touchStick = { active: true, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY };
+    }
+  });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') {
+      mouseAim = { active: true, x: e.clientX, y: e.clientY };
+    } else if (touchStick.active && e.pointerId === touchStick.pointerId) {
+      touchStick.cx = e.clientX;
+      touchStick.cy = e.clientY;
+    }
+  });
+  window.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse') boosting = false;
+    else if (touchStick.active && e.pointerId === touchStick.pointerId) touchStick.active = false;
+  });
+  window.addEventListener('pointercancel', e => {
+    if (e.pointerId === touchStick.pointerId) touchStick.active = false;
+    boosting = false;
+  });
+
+  boostBtn.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    ensureAudio();
+    boosting = true;
+    boostBtn.classList.add('active');
+  });
+  const endBoost = () => { boosting = false; boostBtn.classList.remove('active'); };
+  boostBtn.addEventListener('pointerup', endBoost);
+  boostBtn.addEventListener('pointercancel', endBoost);
+  boostBtn.addEventListener('pointerleave', endBoost);
+
+  playBtn.addEventListener('click', startGame);
+
+  function angleDiff(a, b) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function update(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y -= 34 * dt; p.life -= dt;
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+    if (shake > 0) shake = Math.max(0, shake - dt * 30);
+
+    if (state !== 'playing') return;
+    if (invuln > 0) invuln -= dt;
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+
+    // Steering direction priority: keyboard -> touch joystick -> mouse
+    let kx = 0, ky = 0;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) kx -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) kx += 1;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) ky -= 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) ky += 1;
+
+    if (kx !== 0 || ky !== 0) {
+      snake.targetAngle = Math.atan2(ky, kx);
+    } else if (touchStick.active) {
+      const dx = touchStick.cx - touchStick.sx;
+      const dy = touchStick.cy - touchStick.sy;
+      if (Math.hypot(dx, dy) > 8) snake.targetAngle = Math.atan2(dy, dx);
+    } else if (mouseAim.active) {
+      const dx = mouseAim.x - snake.x;
+      const dy = mouseAim.y - snake.y;
+      if (Math.hypot(dx, dy) > 14) snake.targetAngle = Math.atan2(dy, dx);
+    }
+
+    snake.angle += angleDiff(snake.angle, snake.targetAngle) * Math.min(1, dt * 11);
+
+    const isBoosting = boosting && boostEnergy > 4;
+    if (isBoosting) {
+      boostEnergy = Math.max(0, boostEnergy - (34 / mods.turboRegen) * dt);
+    } else {
+      boostEnergy = Math.min(100, boostEnergy + 18 * mods.turboRegen * dt);
+    }
+    boostBar.style.width = `${Math.round(boostEnergy)}%`;
+
+    const curSpeed = snake.speed * (isBoosting ? 1.65 : 1);
+    snake.x += Math.cos(snake.angle) * curSpeed * dt;
+    snake.y += Math.sin(snake.angle) * curSpeed * dt;
+
+    // Wall boundary check
+    if (
+      snake.x - snake.radius < arena.x ||
+      snake.x + snake.radius > arena.x + arena.w ||
+      snake.y - snake.radius < arena.y ||
+      snake.y + snake.radius > arena.y + arena.h
+    ) {
+      snake.x = Math.max(arena.x + snake.radius + 4, Math.min(arena.x + arena.w - snake.radius - 4, snake.x));
+      snake.y = Math.max(arena.y + snake.radius + 4, Math.min(arena.y + arena.h - snake.radius - 4, snake.y));
+      snake.angle += Math.PI * 0.85;
+      snake.targetAngle = snake.angle;
+      dieOrUseShield(snake.x, snake.y);
+      if (state !== 'playing') return;
+    }
+
+    // Record spine path
+    pathHistory.unshift({ x: snake.x, y: snake.y });
+    const spacing = 10;
+    const maxHist = snake.targetLen * 12;
+    if (pathHistory.length > maxHist) pathHistory.length = maxHist;
+
+    snake.segments = [];
+    let distAcc = 0;
+    let prev = pathHistory[0];
+    let segIdx = 0;
+    for (let i = 1; i < pathHistory.length && snake.segments.length < snake.targetLen; i++) {
+      const pt = pathHistory[i];
+      distAcc += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+      if (distAcc >= spacing * (segIdx + 1)) {
+        snake.segments.push(pt);
+        segIdx++;
+      }
+      prev = pt;
+    }
+
+    // Self-collision (skip first 8 segments near head)
+    if (invuln <= 0) {
+      for (let i = 8; i < snake.segments.length; i++) {
+        const seg = snake.segments[i];
+        if (Math.hypot(snake.x - seg.x, snake.y - seg.y) < snake.radius * 1.15) {
+          dieOrUseShield(snake.x, snake.y);
+          if (state !== 'playing') return;
+          break;
+        }
+      }
+    }
+
+    // Gems magnet & pickup
+    for (let i = gems.length - 1; i >= 0; i--) {
+      const g = gems[i];
+      g.pulse += dt * 4;
+      const dx = snake.x - g.x, dy = snake.y - g.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < mods.magnet && dist > 1) {
+        g.x += (dx / dist) * 240 * dt;
+        g.y += (dy / dist) * 240 * dt;
+      }
+      if (dist <= snake.radius + g.r + 3) {
+        combo++;
+        comboTimer = 2.6;
+        const pts = Math.round((g.val + Math.min(40, combo * 4)) * mods.scoreMul);
+        score += pts;
+        snake.targetLen++;
+        spawnParticles(g.x, g.y, g.color, 10, 150);
+        tone(440 + Math.min(440, combo * 24), 0.08, 'sine', 0.06, 1.25);
+        gems.splice(i, 1);
+        spawnGem();
+
+        if (score >= 200 && hazards.length < Math.min(9, 2 + Math.floor(score / 320)) && Math.random() < 0.35) {
+          spawnHazard();
+        }
+        if (!goldOrb && Math.random() < 0.14) spawnGoldOrb();
+
+        updateHud();
+        if (score >= nextUpgradeAt) {
+          nextUpgradeAt += 450 + Math.floor(score * 0.25);
+          openUpgradeModal();
+          return;
+        }
+      }
+    }
+
+    // Golden fleeing orb
+    if (goldOrb) {
+      goldOrb.life -= dt;
+      // Flee from snake if close
+      const dx = goldOrb.x - snake.x, dy = goldOrb.y - snake.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 140 && dist > 1) {
+        goldOrb.vx += (dx / dist) * 260 * dt;
+        goldOrb.vy += (dy / dist) * 260 * dt;
+      }
+      const spd = Math.hypot(goldOrb.vx, goldOrb.vy);
+      if (spd > 210) { goldOrb.vx *= 210 / spd; goldOrb.vy *= 210 / spd; }
+      goldOrb.x += goldOrb.vx * dt;
+      goldOrb.y += goldOrb.vy * dt;
+      if (goldOrb.x < arena.x + 20 || goldOrb.x > arena.x + arena.w - 20) goldOrb.vx *= -1;
+      if (goldOrb.y < arena.y + 20 || goldOrb.y > arena.y + arena.h - 20) goldOrb.vy *= -1;
+      goldOrb.x = Math.max(arena.x + 20, Math.min(arena.x + arena.w - 20, goldOrb.x));
+      goldOrb.y = Math.max(arena.y + 20, Math.min(arena.y + arena.h - 20, goldOrb.y));
+
+      if (dist <= snake.radius + goldOrb.r + 4) {
+        const pts = Math.round(120 * mods.scoreMul);
+        score += pts;
+        boostEnergy = 100;
+        spawnParticles(goldOrb.x, goldOrb.y, '#fcd34d', 22, 240);
+        addPopup(goldOrb.x, goldOrb.y - 10, `★ +${pts}`, '#fcd34d');
+        tone(820, 0.18, 'triangle', 0.08, 1.4);
+        goldOrb = null;
+        updateHud();
+      } else if (goldOrb.life <= 0) {
+        goldOrb = null;
+      }
+    }
+
+    // Hazards
+    for (const h of hazards) {
+      h.angle += dt * 2.2;
+      if (h.warmup > 0) { h.warmup -= dt; continue; }
+      if (Math.hypot(snake.x - h.x, snake.y - h.y) <= snake.radius + h.r * 0.85) {
+        dieOrUseShield(h.x, h.y, h);
+        if (state !== 'playing') return;
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    // Arena frame & grid
+    ctx.fillStyle = 'rgba(5, 13, 22, 0.78)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(arena.x, arena.y, arena.w, arena.h, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(arena.x, arena.y, arena.w, arena.h, 16);
+    ctx.clip();
+
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.045)';
+    ctx.lineWidth = 1;
+    for (let x = arena.x + 36; x < arena.x + arena.w; x += 36) {
+      ctx.beginPath(); ctx.moveTo(x, arena.y); ctx.lineTo(x, arena.y + arena.h); ctx.stroke();
+    }
+    for (let y = arena.y + 36; y < arena.y + arena.h; y += 36) {
+      ctx.beginPath(); ctx.moveTo(arena.x, y); ctx.lineTo(arena.x + arena.w, y); ctx.stroke();
+    }
+
+    // Gems
+    for (const g of gems) {
+      const r = g.r + Math.sin(g.pulse) * 1.4;
+      ctx.save();
+      ctx.fillStyle = g.color;
+      ctx.shadowColor = g.color; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Gold orb
+    if (goldOrb) {
+      ctx.save();
+      ctx.fillStyle = '#fcd34d';
+      ctx.shadowColor = '#fcd34d'; ctx.shadowBlur = 20;
+      ctx.beginPath(); ctx.arc(goldOrb.x, goldOrb.y, goldOrb.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Hazards
+    for (const h of hazards) {
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      ctx.rotate(h.angle);
+      if (h.warmup > 0) {
+        ctx.strokeStyle = 'rgba(255, 92, 138, 0.65)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, h.r + 6, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#ff477e';
+        ctx.shadowColor = '#ff477e'; ctx.shadowBlur = 16;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          const rad = i % 2 === 0 ? h.r : h.r * 0.52;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Snake body (draw tail to head)
+    const flicker = invuln > 0 && Math.floor(invuln * 16) % 2 === 0;
+    if (!flicker) {
+      for (let i = snake.segments.length - 1; i >= 0; i--) {
+        const s = snake.segments[i];
+        const t = i / Math.max(1, snake.segments.length);
+        const r = snake.radius * (1 - t * 0.42);
+        const hue = (160 + i * 7 + (combo * 12)) % 360;
+        ctx.fillStyle = `hsl(${hue}, 88%, 62%)`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Snake head
+      ctx.save();
+      ctx.translate(snake.x, snake.y);
+      ctx.rotate(snake.angle);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.shadowColor = '#34d399'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(0, 0, snake.radius + 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#041219';
+      ctx.beginPath(); ctx.arc(4, -4, 2.2, 0, Math.PI * 2); ctx.arc(4, 4, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Shield halo
+    if (mods.shields > 0) {
+      ctx.strokeStyle = 'rgba(252, 211, 77, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(snake.x, snake.y, snake.radius + 6, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Particles & popups
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    for (const p of popups) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.font = '800 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+
+    // Virtual Joystick visual (when touch-dragging)
+    if (touchStick.active) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(touchStick.sx, touchStick.sy, 42, 0, Math.PI * 2); ctx.stroke();
+      const dx = touchStick.cx - touchStick.sx, dy = touchStick.cy - touchStick.sy;
+      const dist = Math.hypot(dx, dy);
+      const clamp = dist > 38 ? 38 / dist : 1;
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.72)';
+      ctx.beginPath(); ctx.arc(touchStick.sx + dx * clamp, touchStick.sy + dy * clamp, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

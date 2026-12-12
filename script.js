@@ -115,10 +115,10 @@
         '1. Gmail Scan — Web quét mã độc trong email',
         '2. AI House Price Predictor — Random Forest ML',
         '3. VPN Lab Series — VPN, Proxy & Firewall Labs',
-        '4. Arcade Collection — <a href="games/index.html">6 Game HTML5/WebGL</a>'
+        '4. Arcade Collection — <a href="games/index.html">11 Game HTML5/WebGL</a>'
       ].join('\n'),
     games: () =>
-      '6 Game sẵn sàng chơi: Luminal Drift, Aether Bastion, Solaris Odyssey, Chrono Alchemist, Koi & Lanterns, Dead Bastion 3D → <a href="games/index.html">Mở Game Hub</a>',
+      '11 Game đa nền tảng: Luminal Drift, Aether Bastion, Solaris Odyssey, Chrono Alchemist, Koi & Lanterns, Dead Bastion 3D, Cyber Breaker DX, Obsidian Spire, Orbit Slingshot, Starlight Beat, Prism Serpent → <a href="games/index.html">Mở Game Hub</a>',
     github: () =>
       'GitHub Profile → <a href="https://github.com/nguyenthaiphuc" target="_blank" rel="noopener noreferrer">github.com/nguyenthaiphuc</a>',
     help: () =>
@@ -243,6 +243,46 @@
       style: '3D Shadows',
       bestKey: 'dead_bastion_best_v1',
       label: 'Diệt'
+    },
+    {
+      file: 'games/07-neon-cyber-breaker.html',
+      title: 'Cyber Breaker DX',
+      sub: 'Phá gạch Plasma & Boss Lõi',
+      style: 'Prism Arcade',
+      bestKey: 'cyber_breaker_best_v1',
+      label: 'Kỷ lục'
+    },
+    {
+      file: 'games/08-obsidian-tower.html',
+      title: 'Obsidian Spire',
+      sub: 'Thủ thành 4 tháp ma pháp',
+      style: 'Tactical TD',
+      bestKey: 'obsidian_spire_best_v1',
+      label: 'Kỷ lục'
+    },
+    {
+      file: 'games/09-orbit-slingshot.html',
+      title: 'Orbit Slingshot',
+      sub: 'Bắn quỹ đạo lực hấp dẫn',
+      style: 'Gravity Puzzle',
+      bestKey: 'orbit_slingshot_best_v1',
+      label: 'Kỷ lục'
+    },
+    {
+      file: 'games/10-starlight-rhythm.html',
+      title: 'Starlight Beat',
+      sub: 'Nhịp điệu 4 làn đa điểm',
+      style: 'Rhythm Synth',
+      bestKey: 'starlight_beat_best_v1',
+      label: 'Kỷ lục'
+    },
+    {
+      file: 'games/11-verdant-snake-3d.html',
+      title: 'Prism Serpent',
+      sub: 'Rắn săn ngọc Roguelite 360°',
+      style: 'Roguelite Arena',
+      bestKey: 'prism_serpent_best_v1',
+      label: 'Kỷ lục'
     }
   ];
 

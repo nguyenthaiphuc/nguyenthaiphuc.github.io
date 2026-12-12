@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Arcade Collection — 6 Game HTML Đồ Họa Đẹp</title>
+<title>Arcade Collection — 11 Game HTML Đa Nền Tảng</title>
 <style>
   :root {
     --bg: #070913;
@@ -59,7 +59,7 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     gap: 24px;
   }
   .card {
@@ -130,9 +130,9 @@
   </div>
   <header>
     <div class="pill">HTML5 Canvas & WebGL Showcase</div>
-    <h1>Bộ Sưu Tập 6 Game HTML</h1>
+    <h1>Bộ Sưu Tập 11 Game HTML</h1>
     <p class="lead">
-      6 tựa game độc lập không cần thư viện ngoài, kết hợp 6 phong cách đồ họa riêng biệt: Cực quang phát sáng, Lưới vector biến dạng, WebGL 3D Synthwave, Giả kim đa diện, Hồ cá Koi thủy mặc và Sinh tồn Zombie chiến thuật.
+      11 tựa game độc lập không cần thư viện ngoài, chơi mượt trên cả PC lẫn điện thoại cảm ứng: Cực quang, Lưới vector, WebGL 3D, Giả kim, Thủy mặc, Sinh tồn 3D, Phá gạch Plasma, Thủ thành, Quỹ đạo hấp dẫn, Nhịp điệu 4 làn và Rắn Roguelite.
     </p>
   </header>
 
@@ -212,6 +212,61 @@
       desc: 'Phiên bản 3D WebGL ánh sáng chân thực (đèn pin, đèn đường, công trình đa tầng & sương mù). Chiếm 5 khu vực, xây căn cứ, cử đội chiến đấu và giải mã đại dịch.',
       tags: ['Đồ họa 3D WebGL', 'Ánh sáng & Đổ bóng', 'Căn cứ & Đội chiến đấu'],
       grad: 'linear-gradient(135deg, #ffb246, #ff4d5a)'
+    },
+    {
+      id: 'breaker',
+      file: '07-neon-cyber-breaker.html',
+      title: 'Cyber Breaker DX',
+      sub: 'Phá Gạch Plasma & Boss Lõi',
+      style: 'Holographic Prism',
+      bestKey: 'cyber_breaker_best_v1',
+      desc: 'Phá vỡ ma trận gạch lượng tử với x3 Bóng, pháo Laser, Cầu lửa xuyên giáp, Khiên đáy và Boss Core mỗi 3 màn. Trượt cảm ứng hoặc chuột 1:1.',
+      tags: ['Đa bóng & Laser', 'Boss mỗi 3 màn', 'Kéo cảm ứng / Chuột'],
+      grad: 'linear-gradient(135deg, #52e5ff, #ff4fd8)'
+    },
+    {
+      id: 'tower',
+      file: '08-obsidian-tower.html',
+      title: 'Obsidian Spire',
+      sub: 'Thủ Thành Ma Pháp Chiến Thuật',
+      style: 'Arcane Tactical TD',
+      bestKey: 'obsidian_spire_best_v1',
+      desc: 'Xây dựng & nâng cấp 4 loại Tháp (Pulse, Frost, Tesla Sét chuỗi, Pháo Solar) qua 15 đợt quái và Boss. Tự đổi bố cục ngang/dọc theo màn hình.',
+      tags: ['4 loại tháp Lv.1–3', '15 đợt + Boss', 'Chạm / Click đa thiết bị'],
+      grad: 'linear-gradient(135deg, #5ce1e6, #a78bfa)'
+    },
+    {
+      id: 'orbit',
+      file: '09-orbit-slingshot.html',
+      title: 'Orbit Slingshot',
+      sub: 'Bắn Quỹ Đạo Hấp Dẫn Vũ Trụ',
+      style: 'Astrophysics Gravity',
+      bestKey: 'orbit_slingshot_best_v1',
+      desc: 'Kéo thả để phóng phi thuyền qua trường hấp dẫn hành tinh, hành tinh đẩy tím, tường phản xạ và hố giun dịch chuyển với đường dự đoán thực tế.',
+      tags: ['Trọng lực & Hố giun', 'Quỹ đạo dự đoán', 'Kéo & thả trực quan'],
+      grad: 'linear-gradient(135deg, #67e8f9, #fcd34d)'
+    },
+    {
+      id: 'rhythm',
+      file: '10-starlight-rhythm.html',
+      title: 'Starlight Beat',
+      sub: 'Sân Khấu Nhịp Điệu 4 Làn',
+      style: 'Synthwave Rhythm',
+      bestKey: 'starlight_beat_best_v1',
+      desc: 'Nhấn D F J K hoặc chạm đa điểm 4 làn cảm ứng theo nhạc nền Synthwave tự tổng hợp chuẩn BPM với 3 mức độ Dễ · Vừa · Khó.',
+      tags: ['Nhạc tổng hợp BPM', 'Đa điểm Mobile / Phím PC', '3 bản nhạc riêng'],
+      grad: 'linear-gradient(135deg, #38bdf8, #f472b6)'
+    },
+    {
+      id: 'serpent',
+      file: '11-verdant-snake-3d.html',
+      title: 'Prism Serpent',
+      sub: 'Rắn Săn Ngọc Roguelite 360°',
+      style: 'Fluid Arena Roguelite',
+      bestKey: 'prism_serpent_best_v1',
+      desc: 'Lái linh xà 360° bằng chuột/phím hoặc joystick ảo tự nổi trên điện thoại, kích hoạt Boost, săn sao vàng và chọn thẻ nâng cấp tiến hóa.',
+      tags: ['Thẻ nâng cấp Roguelite', 'Joystick ảo / Chuột', 'Boost & Khiên pha lê'],
+      grad: 'linear-gradient(135deg, #34d399, #38bdf8)'
     }
   ];
 
@@ -411,6 +466,63 @@
         ctx.fillStyle = i === 1 ? '#8c4b4b' : '#5c8266';
         ctx.fillRect(zx - 5, zy - 12, 10, 15);
       }
+    } else if (id === 'breaker') {
+      ctx.fillStyle = '#050816'; ctx.fillRect(0, 0, w, h);
+      const cols = ['#52e5ff', '#38f8a8', '#ffd466', '#ff4fd8'];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 6; c++) {
+          if (r === 1 && c === 2) continue;
+          ctx.fillStyle = cols[(r + c) % cols.length];
+          ctx.fillRect(22 + c * ((w - 44) / 6), 24 + r * 24, (w - 44) / 6 - 6, 16);
+        }
+      }
+      const px = w * 0.5 + Math.sin(t * 2) * (w * 0.22);
+      ctx.fillStyle = '#52e5ff'; ctx.fillRect(px - 36, h - 26, 72, 10);
+      const bx = w * 0.5 + Math.cos(t * 3.1) * (w * 0.25);
+      const by = h * 0.62 + Math.sin(t * 4.2) * 28;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+    } else if (id === 'tower') {
+      ctx.fillStyle = '#080912'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(92, 225, 230, 0.25)'; ctx.lineWidth = 24;
+      ctx.beginPath(); ctx.moveTo(0, h * 0.72); ctx.lineTo(w * 0.38, h * 0.72); ctx.lineTo(w * 0.38, h * 0.3); ctx.lineTo(w, h * 0.3); ctx.stroke();
+      ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(w * 0.56, h * 0.56, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5ce1e6'; ctx.beginPath(); ctx.arc(w * 0.22, h * 0.45, 13, 0, Math.PI * 2); ctx.fill();
+      const ex = (t * 70) % w;
+      ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(w * 0.56, h * 0.56); ctx.lineTo(ex, ex < w * 0.38 ? h * 0.72 : h * 0.3); ctx.stroke();
+      ctx.fillStyle = '#ff5d8f'; ctx.beginPath(); ctx.arc(ex, ex < w * 0.38 ? h * 0.72 : h * 0.3, 8, 0, Math.PI * 2); ctx.fill();
+    } else if (id === 'orbit') {
+      ctx.fillStyle = '#040611'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.28)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, 48, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(w * 0.82, h * 0.28, 14, 0, Math.PI * 2); ctx.stroke();
+      const sx = w * 0.5 + Math.cos(t * 2.1) * 48;
+      const sy = h * 0.5 + Math.sin(t * 2.1) * 48;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (id === 'rhythm') {
+      ctx.fillStyle = '#070514'; ctx.fillRect(0, 0, w, h);
+      const cols = ['#38bdf8', '#f472b6', '#fde047', '#34d399'];
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(w * 0.35, 16); ctx.lineTo(w * 0.65, 16); ctx.lineTo(w * 0.88, h - 22); ctx.lineTo(w * 0.12, h - 22); ctx.closePath(); ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const p = ((t * 0.9 + i * 0.26) % 1);
+        const y = 20 + p * (h - 46);
+        const rw = 26 + p * 28;
+        const x = w * (0.37 + i * 0.085 - p * 0.14 + i * p * 0.09);
+        ctx.fillStyle = cols[i]; ctx.fillRect(x, y, rw, 10);
+      }
+      ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(w * 0.12, h - 22); ctx.lineTo(w * 0.88, h - 22); ctx.stroke();
+    } else if (id === 'serpent') {
+      ctx.fillStyle = '#040a12'; ctx.fillRect(0, 0, w, h);
+      for (let i = 10; i >= 0; i--) {
+        const x = w * 0.5 + Math.cos(t * 1.8 - i * 0.18) * 75;
+        const y = h * 0.5 + Math.sin(t * 2.7 - i * 0.18) * 34;
+        ctx.fillStyle = `hsl(${(150 + i * 16) % 360}, 85%, 60%)`;
+        ctx.beginPath(); ctx.arc(x, y, 10 - i * 0.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#fcd34d'; ctx.beginPath(); ctx.arc(w * 0.78, h * 0.32, 7, 0, Math.PI * 2); ctx.fill();
     }
   }
 
